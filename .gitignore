@@ -19,6 +19,3 @@ models/*.joblib
 .DS_Store
 .vscode/
 .idea/
-
-PROJECT_CONTEXT.md
-repo_check.zip

@@ -1,23 +1,16 @@
-# Data Audit & Leakage Prevention Log (v1)
+# Dataset v1 Audit
 
-## 1. Dataset Integrity
-- **Grid:** 1,320 cells ($0.5^\circ \times 0.5^\circ$) covering Kazakhstan.
-- **Period:** Fire seasons (March–October) 2012–2025 (`4,527,600` cell-days, `0` NaNs, `0` duplicates).
-- **Split:** Train `2012–2021` (`3,234,000` rows), Validation `2022–2023` (`646,800` rows), Test `2024–2025` (`646,800` rows, untouched).
+- Grid: 1,320 cells (0.5 x 0.5 deg) covering Kazakhstan.
+- Temporal coverage: March-October, 2012-2025 (4,527,600 cell-days, 0 NaNs).
+- Split: Train 2012-2021 (3,234,000), Validation 2022-2023 (646,800), Test 2024-2025 (646,800).
+- Positive rate: `fire_next_3d` = 6.69%, `fire_next_1d` = 3.17%.
+- Static industrial source cleanup: `0.02 deg` bins with `>= 30` total active days or `>= 2` winter days fitted strictly on `year <= 2021` (1,174 static locations / 76,266 detections removed).
 
-## 2. Industrial Flare & Static Source Cleanup (`scripts/03_prepare_fires.py`)
-- **Problem:** Initial VIIRS filtering (`0.01°` grid, `100` total days / `5` winter days) left industrial gas flares and metallurgical plants in top cells (Zhanazhol `74.3%`, Aksu `52.0%`, Karachaganak `46.7%`, Temirtau `45.2%`, Tengiz `40.0%`) due to 375m pixel drift across `0.01°` boundaries.
-- **Fix:** Coarsened static-source grouping to `0.02°` (`lat // 0.02`), tightened thresholds to `STATIC_MIN_DATES = 30` and `WINTER_MIN_DATES = 2`, and restricted static-source identification strictly to **training years (`<= 2021`)** to prevent test leakage.
-- **Result:** Removed `1,174` industrial locations (`76,266` detections); kept `1,399,644` detections (`74%`) → `165,984` `(cell, date)` records. Clipped floating-point noise in `soil_moisture` (`-1.37e-20` → `0.0`).
-- **Clean v1 Positive Share (`fire_next_3d`):** **6.69%** overall (`fire_next_1d`: `3.17%`). Top cells are now genuine seasonal agricultural/reed-burning regions (Syr Darya floodplain, Ili delta, Almaty region).
+## Validation Metrics (2022-2023, synced with `reports/baseline_metrics.json`)
 
-## 3. Baseline Validation Benchmark (`2022–2023`)
 | Model | PR-AUC | ROC-AUC | Brier |
 | :--- | :---: | :---: | :---: |
-| Prevalence (random) | 0.0493 | 0.5000 | 0.0475 |
-| Climatology (`cell_id`, `month`) | 0.3172 | 0.8591 | 0.0409 |
-| Logistic Regression | 0.1504 | 0.7075 | 0.0459 |
-| Random Forest (500k) | 0.2825 | 0.8389 | 0.0416 |
-| XGBoost (full) | 0.3474 | 0.8682 | 0.0400 |
-| **LightGBM (full)** | **0.3699** | **0.8771** | **0.0395** |
-| LightGBM (no `lat`/`lon`) | 0.1743 | — | — |
+| Climatology (`cell_id`, `month`) | 0.3208 | 0.8542 | 0.0432 |
+| Logistic Regression | 0.1476 | 0.6936 | 0.0488 |
+| LightGBM (v1 baseline) | 0.3668 | 0.8691 | 0.0419 |
+| LightGBM (no `lat`/`lon`) | 0.1728 | 0.7550 | 0.0477 |
