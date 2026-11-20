@@ -3,14 +3,15 @@
 - Grid: 1,320 cells (0.5 x 0.5 deg) covering Kazakhstan.
 - Temporal coverage: March-October, 2012-2025 (4,527,600 cell-days, 0 NaNs).
 - Split: Train 2012-2021 (3,234,000), Validation 2022-2023 (646,800), Test 2024-2025 (646,800).
-- Positive rate: `fire_next_3d` = 6.69%, `fire_next_1d` = 3.17%.
-- Static industrial source cleanup: `0.02 deg` bins with `>= 30` total active days or `>= 2` winter days fitted strictly on `year <= 2021` (1,174 static locations / 76,266 detections removed).
+- Static industrial source cleanup:
+  - Previously, the `30 / 2` threshold was inspected across all years (`2012–2025`, 14 seasons).
+  - Re-evaluated strictly on the 10-year training window (`2012–2021`): 99.5th percentile is `17.0` active days, 99.9th is `38.0`. Threshold updated to `>= 22` total active days (`~2.2` days/year) or `>= 2` winter days on `0.02 deg` bins fitted exclusively on `year <= 2021` (1,471 static locations / 95,606 detections removed).
 
 ## Validation Metrics (2022-2023, synced with `reports/baseline_metrics.json`)
 
 | Model | PR-AUC | ROC-AUC | Brier |
 | :--- | :---: | :---: | :---: |
-| Climatology (`cell_id`, `month`) | 0.3208 | 0.8542 | 0.0432 |
-| Logistic Regression | 0.1476 | 0.6936 | 0.0488 |
-| LightGBM (v1 baseline) | 0.3668 | 0.8691 | 0.0419 |
-| LightGBM (no `lat`/`lon`) | 0.1728 | 0.7550 | 0.0477 |
+| Climatology (`cell_id`, `month`) | 0.3146 | 0.8521 | 0.0427 |
+| Logistic Regression | 0.1482 | 0.6959 | 0.0481 |
+| LightGBM (v1 baseline) | 0.3641 | 0.8682 | 0.0414 |
+| LightGBM (no `lat`/`lon`) | 0.1730 | 0.7566 | 0.0470 |

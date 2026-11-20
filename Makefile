@@ -5,7 +5,7 @@ dataset:
 	python scripts/03_prepare_fires.py
 	python scripts/05_gee_export.py
 	python scripts/06_gee_to_weather.py
-	python scripts/04_build_dataset.py
+	python scripts/04_build_dataset.py --weather-dir weather_gee
 
 validate:
 	python scripts/validate_dataset.py

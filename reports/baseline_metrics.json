@@ -1,22 +1,22 @@
 {
   "climatology_cell_month": {
-    "pr_auc": 0.3208,
-    "roc_auc": 0.8542,
-    "brier": 0.0432
+    "pr_auc": 0.3146,
+    "roc_auc": 0.8521,
+    "brier": 0.0427
   },
   "logistic_regression": {
-    "pr_auc": 0.1476,
-    "roc_auc": 0.6936,
-    "brier": 0.0488
+    "pr_auc": 0.1482,
+    "roc_auc": 0.6959,
+    "brier": 0.0481
   },
   "lightgbm_v1": {
-    "pr_auc": 0.3668,
-    "roc_auc": 0.8691,
-    "brier": 0.0419
+    "pr_auc": 0.3641,
+    "roc_auc": 0.8682,
+    "brier": 0.0414
   },
   "lightgbm_no_coords": {
-    "pr_auc": 0.1728,
-    "roc_auc": 0.755,
-    "brier": 0.0477
+    "pr_auc": 0.173,
+    "roc_auc": 0.7566,
+    "brier": 0.047
   }
 }

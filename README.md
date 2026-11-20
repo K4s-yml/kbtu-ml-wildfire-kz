@@ -28,7 +28,7 @@ Spatiotemporal binary classification pipeline predicting wildfire occurrence (`f
 
 5. Merge features and target into `data/dataset.parquet` and validate:
 
-       python scripts/04_build_dataset.py
+       python scripts/04_build_dataset.py --weather-dir weather_gee
        python scripts/validate_dataset.py
 
 6. Run validation baselines (`reports/baseline_metrics.json`):
@@ -39,7 +39,7 @@ Spatiotemporal binary classification pipeline predicting wildfire occurrence (`f
 
 | Model | PR-AUC | ROC-AUC | Brier |
 | :--- | :---: | :---: | :---: |
-| Climatology (`cell_id`, `month`) | 0.3208 | 0.8542 | 0.0432 |
-| Logistic Regression | 0.1476 | 0.6936 | 0.0488 |
-| LightGBM (v1 baseline) | 0.3668 | 0.8691 | 0.0419 |
-| LightGBM (no `lat`/`lon`) | 0.1728 | 0.7550 | 0.0477 |
+| Climatology (`cell_id`, `month`) | 0.3146 | 0.8521 | 0.0427 |
+| Logistic Regression | 0.1482 | 0.6959 | 0.0481 |
+| LightGBM (v1 baseline) | 0.3641 | 0.8682 | 0.0414 |
+| LightGBM (no `lat`/`lon`) | 0.1730 | 0.7566 | 0.0470 |

@@ -16,7 +16,7 @@ import argparse, pathlib
 import pandas as pd
 from common import cell_id
 
-STATIC_MIN_DATES = 30
+STATIC_MIN_DATES = 22
 WINTER_MIN_DATES = 2
 
 ap = argparse.ArgumentParser()
