@@ -13,5 +13,5 @@
 | :--- | :---: | :---: | :---: |
 | Climatology (`cell_id`, `month`) | 0.3146 | 0.8521 | 0.0427 |
 | Logistic Regression | 0.1482 | 0.6959 | 0.0481 |
-| LightGBM (v1 baseline) | 0.3641 | 0.8682 | 0.0414 |
-| LightGBM (no `lat`/`lon`) | 0.1730 | 0.7566 | 0.0470 |
+| LightGBM (v1 baseline) | 0.3653 | 0.8680 | 0.0414 |
+| LightGBM (no `lat`/`lon`) | 0.1715 | 0.7564 | 0.0470 |
