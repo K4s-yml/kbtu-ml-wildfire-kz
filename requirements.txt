@@ -6,8 +6,8 @@ cryptography==50.0.2
 earthengine-api==1.7.53
 google-api-core==2.44.0
 google-api-python-client==2.202.0
-google-auth==2.62.2
 google-auth-httplib2==0.4.4
+google-auth==2.62.2
 google-cloud-core==2.8.0
 google-cloud-storage==3.17.1
 google-crc32c==1.9.0
@@ -29,6 +29,7 @@ pyasn1_modules==0.4.2
 pycparser==3.12
 pyparsing==3.3.3
 python-dateutil==4.0.0
+PyYAML==6.0.3
 requests==2.34.2
 scikit-learn==1.9.1
 scipy==1.18.1
@@ -38,4 +39,3 @@ typing_extensions==4.16.0
 tzdata==2026.6
 uritemplate==4.2.0
 urllib3==2.8.0
-xgboost==3.4.1

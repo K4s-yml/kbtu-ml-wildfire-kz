@@ -1,4 +1,23 @@
 {
+  "_meta": {
+    "dataset_path": "data/dataset.parquet",
+    "dataset_sha256": "1e56161ce93f1a26225b118e20bb8424b9f6c45ca63974cf269e010eafba4701",
+    "dataset_rows": 4527600,
+    "train_years": [
+      2012,
+      2021
+    ],
+    "val_years": [
+      2022,
+      2023
+    ],
+    "static_filter": {
+      "grid_deg": 0.02,
+      "min_total_dates": 22,
+      "min_winter_dates": 2,
+      "fit_max_year": 2021
+    }
+  },
   "climatology_cell_month": {
     "pr_auc": 0.3146,
     "roc_auc": 0.8521,
@@ -10,13 +29,13 @@
     "brier": 0.0481
   },
   "lightgbm_v1": {
-    "pr_auc": 0.3641,
-    "roc_auc": 0.8682,
+    "pr_auc": 0.3653,
+    "roc_auc": 0.868,
     "brier": 0.0414
   },
   "lightgbm_no_coords": {
-    "pr_auc": 0.173,
-    "roc_auc": 0.7566,
+    "pr_auc": 0.1715,
+    "roc_auc": 0.7564,
     "brier": 0.047
   }
 }

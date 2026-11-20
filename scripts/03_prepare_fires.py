@@ -1,23 +1,23 @@
 """Step 3. Clean FIRMS detections and aggregate to (cell, date).
 
-Input : data/firms/*.csv   (FIRMS archive download: VIIRS S-NPP 375 m, Kazakhstan, include ALL months,
-                            at least Mar-Nov of every year; columns latitude, longitude, acq_date, confidence, frp, [type])
+Input : data/firms/*.csv
 Output: data/fires_clean.parquet  (cell_id, date, n_det, max_frp)
-
-Filters (heuristics; tune after looking at the printed counts):
-  * type != 0 (static land source / offshore / volcano) if the column exists
-  * confidence 'low' removed
-  * static sources (gas flares, plants): ~1 km location with detections on >= STATIC_MIN_DATES dates
-    or on >= WINTER_MIN_DATES winter dates (Dec-Feb, when vegetation fires are essentially absent)
-Land-cover filtering (WorldCover) is a separate optional step.
-Stubble burning is NOT removed: it is counted as fire (state this in the report).
 """
-import argparse, pathlib
+import argparse, pathlib, sys
 import pandas as pd
-from common import cell_id
 
-STATIC_MIN_DATES = 22
-WINTER_MIN_DATES = 2
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from common import cell_id
+from wildfire.config import load_config
+
+cfg = load_config()
+sf = cfg["static_filter"]
+GRID_DEG = float(sf["grid_deg"])
+STATIC_MIN_DATES = int(sf["min_total_dates"])
+WINTER_MIN_DATES = int(sf["min_winter_dates"])
+FIT_MAX_YEAR = int(sf["fit_max_year"])
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--data-dir", default="data")
@@ -39,8 +39,8 @@ conf = f["confidence"].astype(str).str.lower()
 f = f[conf.isin(["n", "nominal", "h", "high"]) | pd.to_numeric(conf, errors="coerce").ge(30)]
 print(f"after confidence filter: {len(f)}")
 
-f["loc"] = (f["latitude"] // 0.02).astype(int).astype(str) + "_" + (f["longitude"] // 0.02).astype(int).astype(str)
-f_tr = f[f["date"].dt.year <= 2021]
+f["loc"] = (f["latitude"] // GRID_DEG).astype(int).astype(str) + "_" + (f["longitude"] // GRID_DEG).astype(int).astype(str)
+f_tr = f[f["date"].dt.year <= FIT_MAX_YEAR]
 per = f_tr.groupby("loc").agg(n_dates=("date", "nunique"))
 per["winter_dates"] = f_tr[f_tr["date"].dt.month.isin([12, 1, 2])].groupby("loc")["date"].nunique()
 per["winter_dates"] = per["winter_dates"].fillna(0)

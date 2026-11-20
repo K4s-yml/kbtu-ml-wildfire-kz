@@ -2,6 +2,8 @@
 
 Spatiotemporal binary classification pipeline predicting wildfire occurrence (`fire_next_3d`) across 1,320 grid cells (0.5 x 0.5 deg) in Kazakhstan over fire seasons (March-October, 2012-2025; 4,527,600 cell-days).
 
+All pipeline split boundaries and static-source thresholds are defined in `configs/data.yaml`.
+
 ## Data Pipeline & Reproducibility
 
 1. Clone and install dependencies:
@@ -11,17 +13,20 @@ Spatiotemporal binary classification pipeline predicting wildfire occurrence (`f
        python3 -m venv venv && source venv/bin/activate
        pip install -r requirements.txt
 
-2. Build spatial grid (`data/grid.parquet`):
+2. Build spatial grid (`data/cells.parquet`):
 
        python scripts/01_grid.py
 
-3. Prepare target from NASA FIRMS VIIRS annual CSVs placed in `data/raw/firms/` (`data/fires_daily.parquet`):
+3. Prepare target from NASA FIRMS VIIRS annual CSVs placed in `data/firms/*.csv` (`data/fires_clean.parquet`):
 
        python scripts/03_prepare_fires.py
 
-4. Export and aggregate ERA5-Land weather via Google Earth Engine (`data/weather_daily.parquet`):
+4. Export ERA5-Land daily weather via Google Earth Engine to Google Drive (`wildfire_gee/`):
 
-       python scripts/05_gee_export.py
+       python scripts/05_gee_export.py --project YOUR_GCP_PROJECT_ID --years 2012 2025
+
+   Download the exported CSV files from the `wildfire_gee` folder in Google Drive into `data/gee/*.csv`, then convert them into per-(cell, year) Parquet files (`data/weather_gee/<cell_id>_<year>.parquet`):
+
        python scripts/06_gee_to_weather.py
 
    *Note: `scripts/02_fetch_weather.py` (Open-Meteo) is deprecated and retained only for reference.*
@@ -31,8 +36,9 @@ Spatiotemporal binary classification pipeline predicting wildfire occurrence (`f
        python scripts/04_build_dataset.py --weather-dir weather_gee
        python scripts/validate_dataset.py
 
-6. Run validation baselines (`reports/baseline_metrics.json`):
+6. Run unit/contract tests and validation baselines (`reports/baseline_metrics.json`):
 
+       python -m unittest discover -s tests -v
        python scripts/train_baselines.py
 
 ## Validation Benchmark (2022-2023)
