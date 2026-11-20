@@ -1,0 +1,22 @@
+{
+  "climatology_cell_month": {
+    "pr_auc": 0.3208,
+    "roc_auc": 0.8542,
+    "brier": 0.0432
+  },
+  "logistic_regression": {
+    "pr_auc": 0.1476,
+    "roc_auc": 0.6936,
+    "brier": 0.0488
+  },
+  "lightgbm_v1": {
+    "pr_auc": 0.3668,
+    "roc_auc": 0.8691,
+    "brier": 0.0419
+  },
+  "lightgbm_no_coords": {
+    "pr_auc": 0.1728,
+    "roc_auc": 0.755,
+    "brier": 0.0477
+  }
+}
