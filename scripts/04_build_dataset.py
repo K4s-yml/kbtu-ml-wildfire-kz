@@ -19,6 +19,8 @@ d = pathlib.Path(a.data_dir)
 cells = pd.read_parquet(d / "cells.parquet")
 w = pd.concat((pd.read_parquet(p) for p in sorted((d / a.weather_dir).glob("*.parquet"))), ignore_index=True)
 w = w.sort_values(["cell_id", "date"]).reset_index(drop=True)
+for col in [c for c in w.columns if "soil_moisture" in c]:
+    w[col] = w[col].clip(lower=0.0)
 gaps = w.groupby("cell_id")["date"].diff().dropna().ne(pd.Timedelta(days=1)).sum()
 if gaps:
     raise SystemExit(f"{gaps} date gaps in weather series: download consecutive years for every cell")
