@@ -1,7 +1,7 @@
 {
   "_meta": {
     "dataset_path": "data/dataset.parquet",
-    "dataset_sha256": "1e56161ce93f1a26225b118e20bb8424b9f6c45ca63974cf269e010eafba4701",
+    "dataset_sha256": "5c1e9548e0322f1a9dec6348e5c2c2366313a5c93d58b954bc63a64dcca6a3ee",
     "dataset_rows": 4527600,
     "train_years": [
       2012,
@@ -37,5 +37,15 @@
     "pr_auc": 0.1715,
     "roc_auc": 0.7564,
     "brier": 0.047
+  },
+  "lightgbm_v2": {
+    "pr_auc": 0.3945,
+    "roc_auc": 0.8808,
+    "brier": 0.0408
+  },
+  "lightgbm_v2_no_coords": {
+    "pr_auc": 0.3918,
+    "roc_auc": 0.8798,
+    "brier": 0.0409
   }
 }

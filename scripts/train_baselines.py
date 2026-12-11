@@ -21,6 +21,11 @@ FEATURES = [
     "precip_7d", "precip_14d", "precip_30d",
     "temp_7d_mean", "humidity_7d_mean", "days_without_rain",
 ]
+STATIC_FEATURES = [
+    "lc_tree", "lc_shrub", "lc_grass", "lc_crop", "lc_built", "lc_bare", "lc_water",
+    "ndvi_mean", "ndvi_max", "evi_mean", "elev_mean", "slope_mean",
+    "dist_built_km", "dist_water_km",
+]
 
 
 def file_sha256(path: pathlib.Path) -> str:
@@ -89,12 +94,30 @@ def main():
     lgbm_nc.fit(tr[no_coords], y_tr)
     results["lightgbm_no_coords"] = eval_preds(y_va, lgbm_nc.predict_proba(va[no_coords])[:, 1])
 
+    feats_v2 = FEATURES + STATIC_FEATURES
+    lgbm_v2 = lgb.LGBMClassifier(
+        n_estimators=400, learning_rate=0.05, num_leaves=63,
+        min_child_samples=100, subsample_for_bin=200000,
+        n_jobs=-1, random_state=42, verbose=-1,
+    )
+    lgbm_v2.fit(tr[feats_v2], y_tr)
+    results["lightgbm_v2"] = eval_preds(y_va, lgbm_v2.predict_proba(va[feats_v2])[:, 1])
+
+    feats_v2_nc = no_coords + STATIC_FEATURES
+    lgbm_v2_nc = lgb.LGBMClassifier(
+        n_estimators=400, learning_rate=0.05, num_leaves=63,
+        min_child_samples=100, subsample_for_bin=200000,
+        n_jobs=-1, random_state=42, verbose=-1,
+    )
+    lgbm_v2_nc.fit(tr[feats_v2_nc], y_tr)
+    results["lightgbm_v2_no_coords"] = eval_preds(y_va, lgbm_v2_nc.predict_proba(va[feats_v2_nc])[:, 1])
+
     pathlib.Path("reports").mkdir(exist_ok=True)
     with open("reports/baseline_metrics.json", "w") as f:
         json.dump(results, f, indent=2)
 
     print(f"dataset_sha256: {ds_hash}")
-    for name in ("climatology_cell_month", "logistic_regression", "lightgbm_v1", "lightgbm_no_coords"):
+    for name in ("climatology_cell_month", "logistic_regression", "lightgbm_v1", "lightgbm_no_coords", "lightgbm_v2", "lightgbm_v2_no_coords"):
         m = results[name]
         print(f"{name:24s} | PR-AUC: {m['pr_auc']:.4f} | ROC-AUC: {m['roc_auc']:.4f} | Brier: {m['brier']:.4f}")
 

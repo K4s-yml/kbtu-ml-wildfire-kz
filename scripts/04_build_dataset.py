@@ -1,6 +1,7 @@
 """Step 4. Join weather + fire labels -> one row per (cell, day) with features and targets.
 
-Input : data/cells.parquet, data/<weather-dir>/*.parquet (default weather), data/fires_clean.parquet
+Input : data/cells.parquet, data/<weather-dir>/*.parquet (default weather), data/fires_clean.parquet,
+        optional data/cell_static.parquet
 Output: data/dataset.parquet
 Rules : * features use only days <= d (rolling windows look backwards)
         * target fire_next_3d = a fire record in the same cell on any of d+1, d+2, d+3
@@ -55,6 +56,9 @@ w = w[w["date"] + pd.Timedelta(days=3) <= fires_end]  # label must be fully obse
 w = w[w["date"].dt.month.between(3, 10)].copy()
 w["month"], w["day_of_year"] = w["date"].dt.month.astype("int8"), w["date"].dt.dayofyear.astype("int16")
 w = w.merge(cells[["cell_id", "lat", "lon"]], on="cell_id", how="left")
+static_path = d / "cell_static.parquet"
+if static_path.exists():
+    w = w.merge(pd.read_parquet(static_path), on="cell_id", how="left")
 w["fire_next_1d"] = w["fire_next_1d"].fillna(0).astype("int8")
 w["fire_next_3d"] = w["fire_next_3d"].astype("int8")
 w = w.drop(columns="fire_today")  # same-day fire is not a feature (would leak)
