@@ -1,8 +1,12 @@
-.PHONY: gee-export dataset validate baselines test clean
+.PHONY: gee-export static-features dataset validate baselines test clean
 
 gee-export:
 	@test -n "$(GEE_PROJECT)" || (echo "Usage: make gee-export GEE_PROJECT=your-gcp-project-id" && exit 1)
 	python scripts/05_gee_export.py --project $(GEE_PROJECT) --years 2012 2025
+
+static-features:
+	@test -n "$(GEE_PROJECT)" || (echo "Usage: make static-features GEE_PROJECT=your-gcp-project-id" && exit 1)
+	python scripts/07_static_features.py --project $(GEE_PROJECT)
 
 dataset:
 	python scripts/01_grid.py

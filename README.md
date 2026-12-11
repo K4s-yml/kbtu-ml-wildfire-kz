@@ -31,12 +31,16 @@ All pipeline split boundaries and static-source thresholds are defined in `confi
 
    *Note: `scripts/02_fetch_weather.py` (Open-Meteo) is deprecated and retained only for reference.*
 
-5. Merge features and target into `data/dataset.parquet` and validate:
+5. Extract static cell features (`data/cell_static.parquet` — ESA WorldCover, MODIS NDVI/EVI, SRTM terrain, distance to built-up/water) via Google Earth Engine:
+
+       python scripts/07_static_features.py --project YOUR_GCP_PROJECT_ID
+
+6. Merge features and target into `data/dataset.parquet` and validate:
 
        python scripts/04_build_dataset.py --weather-dir weather_gee
        python scripts/validate_dataset.py
 
-6. Run unit/contract tests and validation baselines (`reports/baseline_metrics.json`):
+7. Run unit/contract tests and validation baselines (`reports/baseline_metrics.json`):
 
        python -m unittest discover -s tests -v
        python scripts/train_baselines.py
@@ -49,3 +53,5 @@ All pipeline split boundaries and static-source thresholds are defined in `confi
 | Logistic Regression | 0.1482 | 0.6959 | 0.0481 |
 | LightGBM (v1 baseline) | 0.3653 | 0.8680 | 0.0414 |
 | LightGBM (no `lat`/`lon`) | 0.1715 | 0.7564 | 0.0470 |
+| LightGBM (v2 + static features) | 0.3945 | 0.8808 | 0.0408 |
+| LightGBM (v2 static, no `lat`/`lon`) | 0.3918 | 0.8798 | 0.0409 |
