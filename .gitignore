@@ -13,9 +13,14 @@ data/
 *.grib
 models/*.txt
 models/*.json
+!models/risk_thresholds.json
 models/*.pkl
 models/*.joblib
 !models/.gitkeep
 .DS_Store
 .vscode/
 .idea/
+artifacts/
+mlruns/
+mlflow.db
+catboost_info/

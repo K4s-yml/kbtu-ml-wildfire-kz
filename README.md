@@ -55,3 +55,25 @@ All pipeline split boundaries and static-source thresholds are defined in `confi
 | LightGBM (no `lat`/`lon`) | 0.1715 | 0.7564 | 0.0470 |
 | LightGBM (v2 + static features) | 0.3945 | 0.8808 | 0.0408 |
 | LightGBM (v2 static, no `lat`/`lon`) | 0.3918 | 0.8798 | 0.0409 |
+
+
+## ML modeling, MLflow and SHAP (TZ #2, branch `feat/mlflow-modeling`)
+
+Main model: LightGBM on weather + 14 static terrain features (no `lat`/`lon`), Platt-calibrated, risk levels in
+`models/risk_thresholds.json`. Tracking: MLflow experiment `wildfire-risk-kz` (`file:./mlruns`), registered model `wildfire-lgbm-kz`.
+
+```
+make fwi                # Canadian FWI baseline -> reports/fwi_baseline.json
+make train-compare      # LightGBM / CatBoost / XGBoost on the same features
+make train-tune         # Optuna (resumable, sqlite in artifacts/)
+make train-fit          # final model on full Train 2012-2021 (resumable)
+make train-calibrate    # Platt/isotonic on Val + risk thresholds
+make train-spatial      # leave-one-geographic-block-out validation
+make train-test         # opens Test 2024-2025 ONCE (lock: artifacts/.test_opened)
+make train-explain      # SHAP + figures in reports/figures/
+make train-register     # final run + Model Registry (alias @candidate; quality_gate promotes to @production)
+```
+Inference: `from wildfire.model_utils import load_production_model, risk_level` (or `joblib.load("models/wildfire_bundle.joblib")`).
+After copying `mlruns/` to another machine run `python scripts/fix_mlruns_paths.py` once.
+Notes: the dataset has no `*_noon` columns, so FWI uses daily `temp_max`, `humidity_min`, `wind_max`, `precip_sum`.
+Metrics: `reports/final_metrics.json`.

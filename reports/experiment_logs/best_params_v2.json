@@ -1,0 +1,15 @@
+{
+  "value": 0.3872392397867095,
+  "trial": 6,
+  "params": {
+    "learning_rate": 0.17104862125196763,
+    "max_depth": 8,
+    "num_leaves": 24,
+    "min_child_samples": 1396,
+    "subsample": 0.8331662356117338,
+    "colsample_bytree": 0.6275283776684016,
+    "reg_alpha": 0.010121969197326632,
+    "reg_lambda": 42.068623529212054,
+    "scale_pos_weight": 1
+  }
+}

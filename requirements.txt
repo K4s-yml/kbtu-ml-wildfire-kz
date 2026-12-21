@@ -39,3 +39,9 @@ typing_extensions==4.16.0
 tzdata==2026.6
 uritemplate==4.2.0
 urllib3==2.8.0
+catboost==1.2.10
+xgboost==3.4.1
+mlflow==3.18.2
+shap==0.54.1
+optuna==5.1.0
+matplotlib==3.11.2
