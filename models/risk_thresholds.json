@@ -1,0 +1,93 @@
+{
+  "model_name": "wildfire-lgbm-kz",
+  "thresholds": {
+    "low_max": 0.0287,
+    "moderate_max": 0.1872,
+    "high_max": 0.3286
+  },
+  "metrics_val": {
+    "pr_auc": 0.3961,
+    "roc_auc": 0.8812,
+    "brier": 0.0386
+  },
+  "metrics_test": {
+    "pr_auc": 0.3126,
+    "roc_auc": 0.8799,
+    "brier": 0.035
+  },
+  "metrics_val_raw": {
+    "pr_auc": 0.3961,
+    "roc_auc": 0.8812,
+    "brier": 0.0407
+  },
+  "metrics_val_crossfit": {
+    "pr_auc": 0.3943,
+    "roc_auc": 0.881,
+    "brier": 0.0387
+  },
+  "calibration": {
+    "method": "sigmoid",
+    "fit_on": "Val 2022-2023",
+    "best_iteration": 881,
+    "crossfit_brier": {
+      "none": 0.04074,
+      "isotonic": 0.03867,
+      "sigmoid": 0.03867
+    },
+    "rules": {
+      "low_max": "largest cut with recall(p>cut) >= 0.90",
+      "moderate_max": "F1-optimal cut",
+      "high_max": "smallest cut > moderate_max with precision(p>cut) >= 0.50"
+    }
+  },
+  "level_stats_val": {
+    "Low": {
+      "share_of_cell_days": 0.6295,
+      "fire_rate": 0.0082,
+      "share_of_fires": 0.0999
+    },
+    "Moderate": {
+      "share_of_cell_days": 0.3038,
+      "fire_rate": 0.0718,
+      "share_of_fires": 0.421
+    },
+    "High": {
+      "share_of_cell_days": 0.0332,
+      "fire_rate": 0.2423,
+      "share_of_fires": 0.1553
+    },
+    "Extreme": {
+      "share_of_cell_days": 0.0336,
+      "fire_rate": 0.4999,
+      "share_of_fires": 0.3239
+    }
+  },
+  "levels": {
+    "Low": "p <= low_max",
+    "Moderate": "low_max < p <= moderate_max",
+    "High": "moderate_max < p <= high_max",
+    "Extreme": "p > high_max"
+  },
+  "level_stats_test": {
+    "Low": {
+      "share_of_cell_days": 0.6815,
+      "fire_rate": 0.0081,
+      "share_of_fires": 0.1266
+    },
+    "Moderate": {
+      "share_of_cell_days": 0.26,
+      "fire_rate": 0.0732,
+      "share_of_fires": 0.4351
+    },
+    "High": {
+      "share_of_cell_days": 0.0318,
+      "fire_rate": 0.2535,
+      "share_of_fires": 0.1841
+    },
+    "Extreme": {
+      "share_of_cell_days": 0.0267,
+      "fire_rate": 0.4159,
+      "share_of_fires": 0.2542
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "dataset_sha256": "5c1e9548e0322f1a9dec6348e5c2c2366313a5c93d58b954bc63a64dcca6a3ee",
+  "inputs": {
+    "temp": "temp_max",
+    "rh": "humidity_min",
+    "wind_kmh": "wind_max",
+    "rain_mm": "precip_sum",
+    "note": "no *_noon columns in dataset; daily proxies"
+  },
+  "train": {
+    "fwi": {
+      "pr_auc": 0.0638,
+      "roc_auc": 0.4723
+    },
+    "isi": {
+      "pr_auc": 0.0658,
+      "roc_auc": 0.4861
+    },
+    "bui": {
+      "pr_auc": 0.0629,
+      "roc_auc": 0.4573
+    },
+    "ffmc": {
+      "pr_auc": 0.0715,
+      "roc_auc": 0.522
+    },
+    "dmc": {
+      "pr_auc": 0.064,
+      "roc_auc": 0.4688
+    },
+    "dc": {
+      "pr_auc": 0.0623,
+      "roc_auc": 0.4417
+    },
+    "prevalence": 0.0736
+  },
+  "val": {
+    "fwi": {
+      "pr_auc": 0.0456,
+      "roc_auc": 0.4825
+    },
+    "isi": {
+      "pr_auc": 0.0483,
+      "roc_auc": 0.5078
+    },
+    "bui": {
+      "pr_auc": 0.0443,
+      "roc_auc": 0.4551
+    },
+    "ffmc": {
+      "pr_auc": 0.0516,
+      "roc_auc": 0.5386
+    },
+    "dmc": {
+      "pr_auc": 0.0456,
+      "roc_auc": 0.4754
+    },
+    "dc": {
+      "pr_auc": 0.0421,
+      "roc_auc": 0.41
+    },
+    "prevalence": 0.0518
+  }
+}

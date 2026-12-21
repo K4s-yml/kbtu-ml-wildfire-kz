@@ -1,0 +1,11 @@
+{
+  "value": 0.38382154036959854,
+  "trial": 1,
+  "params": {
+    "depth": 7,
+    "l2_leaf_reg": 25.369990766817715,
+    "random_strength": 1.752410111812814,
+    "bagging_temperature": 1.7959754525911098,
+    "min_data_in_leaf": 1
+  }
+}

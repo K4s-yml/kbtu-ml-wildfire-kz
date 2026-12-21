@@ -1,0 +1,225 @@
+{
+  "model_name": "wildfire-lgbm-kz",
+  "dataset_sha256": "5c1e9548e0322f1a9dec6348e5c2c2366313a5c93d58b954bc63a64dcca6a3ee",
+  "features": [
+    "month",
+    "day_of_year",
+    "temp_mean",
+    "temp_max",
+    "humidity_min",
+    "humidity_mean",
+    "wind_max",
+    "precip_sum",
+    "soil_moisture",
+    "precip_7d",
+    "precip_14d",
+    "precip_30d",
+    "temp_7d_mean",
+    "humidity_7d_mean",
+    "days_without_rain",
+    "lc_tree",
+    "lc_shrub",
+    "lc_grass",
+    "lc_crop",
+    "lc_built",
+    "lc_bare",
+    "lc_water",
+    "ndvi_mean",
+    "ndvi_max",
+    "evi_mean",
+    "elev_mean",
+    "slope_mean",
+    "dist_built_km",
+    "dist_water_km"
+  ],
+  "n_features": 29,
+  "calibration_method": "sigmoid",
+  "thresholds": {
+    "low_max": 0.0287,
+    "moderate_max": 0.1872,
+    "high_max": 0.3286
+  },
+  "lightgbm_params": {
+    "objective": "binary",
+    "metric": "None",
+    "num_threads": 1,
+    "verbose": -1,
+    "max_bin": 127,
+    "seed": 42,
+    "learning_rate": 0.05,
+    "num_leaves": 33,
+    "min_child_samples": 282,
+    "bagging_fraction": 0.9783351291289533,
+    "bagging_freq": 1,
+    "feature_fraction": 0.7992685109796313,
+    "lambda_l1": 0.0014340227937747483,
+    "lambda_l2": 0.0028417913706392356,
+    "scale_pos_weight": 1
+  },
+  "best_iteration": 881,
+  "baseline_lightgbm_v2_no_coords_val": {
+    "pr_auc": 0.3918,
+    "roc_auc": 0.8798,
+    "brier": 0.0409
+  },
+  "val_2022_2023": {
+    "lightgbm_raw": {
+      "pr_auc": 0.3961,
+      "roc_auc": 0.8812,
+      "brier": 0.0407,
+      "f1_opt": 0.4187,
+      "thr_f1_opt": 0.2946
+    },
+    "lightgbm_calibrated": {
+      "pr_auc": 0.3961,
+      "roc_auc": 0.8812,
+      "brier": 0.0386,
+      "f1_opt": 0.4187,
+      "thr_f1_opt": 0.1872
+    },
+    "climatology": {
+      "pr_auc": 0.3146,
+      "roc_auc": 0.8521,
+      "brier": 0.0427
+    },
+    "fwi": {
+      "pr_auc": 0.0456,
+      "roc_auc": 0.4825
+    },
+    "prevalence": 0.0518,
+    "rows": 646800,
+    "risk_levels": {
+      "Low": {
+        "share_of_cell_days": 0.6295,
+        "fire_rate": 0.0082,
+        "share_of_fires": 0.0999
+      },
+      "Moderate": {
+        "share_of_cell_days": 0.3038,
+        "fire_rate": 0.0718,
+        "share_of_fires": 0.421
+      },
+      "High": {
+        "share_of_cell_days": 0.0332,
+        "fire_rate": 0.2423,
+        "share_of_fires": 0.1553
+      },
+      "Extreme": {
+        "share_of_cell_days": 0.0336,
+        "fire_rate": 0.4999,
+        "share_of_fires": 0.3239
+      }
+    }
+  },
+  "test_2024_2025": {
+    "lightgbm_raw": {
+      "pr_auc": 0.3126,
+      "roc_auc": 0.8799,
+      "brier": 0.0372,
+      "f1_opt": 0.3755,
+      "thr_f1_opt": 0.2727
+    },
+    "lightgbm_calibrated": {
+      "pr_auc": 0.3126,
+      "roc_auc": 0.8799,
+      "brier": 0.035,
+      "f1_opt": 0.3755,
+      "thr_f1_opt": 0.1719
+    },
+    "climatology": {
+      "pr_auc": 0.2583,
+      "roc_auc": 0.847,
+      "brier": 0.0396
+    },
+    "fwi": {
+      "pr_auc": 0.0358,
+      "roc_auc": 0.4455
+    },
+    "prevalence": 0.0437,
+    "rows": 646800,
+    "risk_levels": {
+      "Low": {
+        "share_of_cell_days": 0.6815,
+        "fire_rate": 0.0081,
+        "share_of_fires": 0.1266
+      },
+      "Moderate": {
+        "share_of_cell_days": 0.26,
+        "fire_rate": 0.0732,
+        "share_of_fires": 0.4351
+      },
+      "High": {
+        "share_of_cell_days": 0.0318,
+        "fire_rate": 0.2535,
+        "share_of_fires": 0.1841
+      },
+      "Extreme": {
+        "share_of_cell_days": 0.0267,
+        "fire_rate": 0.4159,
+        "share_of_fires": 0.2542
+      }
+    }
+  },
+  "spatial_block_validation_val": {
+    "blocks": [
+      {
+        "block": "B0(lat47.8,lon79.4)",
+        "n_cells": 296,
+        "val_rows": 145040,
+        "prevalence": 0.0592,
+        "pr_auc_seen_cells": 0.4036,
+        "pr_auc_unseen_block": 0.2776,
+        "roc_auc_seen_cells": 0.866,
+        "roc_auc_unseen_block": 0.8172
+      },
+      {
+        "block": "B1(lat48.9,lon62.7)",
+        "n_cells": 287,
+        "val_rows": 140630,
+        "prevalence": 0.0432,
+        "pr_auc_seen_cells": 0.4497,
+        "pr_auc_unseen_block": 0.3705,
+        "roc_auc_seen_cells": 0.9004,
+        "roc_auc_unseen_block": 0.8662
+      },
+      {
+        "block": "B2(lat51.7,lon71.3)",
+        "n_cells": 238,
+        "val_rows": 116620,
+        "prevalence": 0.0886,
+        "pr_auc_seen_cells": 0.3932,
+        "pr_auc_unseen_block": 0.3714,
+        "roc_auc_seen_cells": 0.8338,
+        "roc_auc_unseen_block": 0.8212
+      },
+      {
+        "block": "B3(lat47.4,lon53.2)",
+        "n_cells": 268,
+        "val_rows": 131320,
+        "prevalence": 0.0227,
+        "pr_auc_seen_cells": 0.1757,
+        "pr_auc_unseen_block": 0.0748,
+        "roc_auc_seen_cells": 0.8423,
+        "roc_auc_unseen_block": 0.7333
+      },
+      {
+        "block": "B4(lat45.0,lon69.9)",
+        "n_cells": 231,
+        "val_rows": 113190,
+        "prevalence": 0.0487,
+        "pr_auc_seen_cells": 0.3851,
+        "pr_auc_unseen_block": 0.2916,
+        "roc_auc_seen_cells": 0.8897,
+        "roc_auc_unseen_block": 0.8476
+      }
+    ],
+    "n_blocks": 5,
+    "train_frac": 0.25,
+    "rounds": 250,
+    "pooled_unseen_pr_auc": 0.3038,
+    "pooled_unseen_roc_auc": 0.837,
+    "mean_block_pr_auc_seen": 0.3615,
+    "mean_block_pr_auc_unseen": 0.2772,
+    "min_block_pr_auc_unseen": 0.0748
+  }
+}

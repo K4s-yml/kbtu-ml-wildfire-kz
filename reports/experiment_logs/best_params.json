@@ -1,0 +1,13 @@
+{
+  "value": 0.386351471431457,
+  "trial": 21,
+  "params": {
+    "num_leaves": 33,
+    "min_child_samples": 282,
+    "subsample": 0.9783351291289533,
+    "colsample_bytree": 0.7992685109796313,
+    "reg_alpha": 0.0014340227937747483,
+    "reg_lambda": 0.0028417913706392356,
+    "scale_pos_weight": 1
+  }
+}

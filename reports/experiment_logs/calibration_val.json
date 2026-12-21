@@ -1,0 +1,23 @@
+{
+  "none": {
+    "pr_auc": 0.3961,
+    "roc_auc": 0.8812,
+    "brier": 0.0407,
+    "f1_opt": 0.4187,
+    "thr_f1_opt": 0.2946
+  },
+  "isotonic": {
+    "pr_auc": 0.3893,
+    "roc_auc": 0.8807,
+    "brier": 0.0387,
+    "f1_opt": 0.4166,
+    "thr_f1_opt": 0.1985
+  },
+  "sigmoid": {
+    "pr_auc": 0.3943,
+    "roc_auc": 0.881,
+    "brier": 0.0387,
+    "f1_opt": 0.4177,
+    "thr_f1_opt": 0.1955
+  }
+}
