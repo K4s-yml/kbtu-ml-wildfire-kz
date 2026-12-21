@@ -24,3 +24,6 @@ artifacts/
 mlruns/
 mlflow.db
 catboost_info/
+.env
+.ruff_cache/
+mlartifacts/

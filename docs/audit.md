@@ -15,3 +15,5 @@
 | Logistic Regression | 0.1482 | 0.6959 | 0.0481 |
 | LightGBM (v1 baseline) | 0.3653 | 0.8680 | 0.0414 |
 | LightGBM (no `lat`/`lon`) | 0.1715 | 0.7564 | 0.0470 |
+| LightGBM (v2 + static features) | 0.3945 | 0.8808 | 0.0408 |
+| LightGBM (v2 static, no `lat`/`lon`) | 0.3918 | 0.8798 | 0.0409 |

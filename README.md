@@ -8,8 +8,8 @@ All pipeline split boundaries and static-source thresholds are defined in `confi
 
 1. Clone and install dependencies:
 
-       git clone https://github.com/K4s-yml/wildfire-risk-kz.git
-       cd wildfire-risk-kz
+       git clone https://github.com/K4s-yml/kbtu-ml-wildfire-kz.git
+       cd kbtu-ml-wildfire-kz
        python3 -m venv venv && source venv/bin/activate
        pip install -r requirements.txt
 
@@ -57,7 +57,7 @@ All pipeline split boundaries and static-source thresholds are defined in `confi
 | LightGBM (v2 static, no `lat`/`lon`) | 0.3918 | 0.8798 | 0.0409 |
 
 
-## ML modeling, MLflow and SHAP (TZ #2, branch `feat/mlflow-modeling`)
+## ML Modeling, MLflow & SHAP
 
 Main model: LightGBM on weather + 14 static terrain features (no `lat`/`lon`), Platt-calibrated, risk levels in
 `models/risk_thresholds.json`. Tracking: MLflow experiment `wildfire-risk-kz` (`file:./mlruns`), registered model `wildfire-lgbm-kz`.
