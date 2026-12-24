@@ -1,0 +1,97 @@
+"""FastAPI backend for the ӨРТ 72 interface.  Run from the repo root: uvicorn api.server:app --port 8000"""
+from __future__ import annotations
+
+import datetime as dt
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from . import auth
+from .store import Store
+
+NO_DATE = "Нет данных на эту дату: доступны март–октябрь 2022–2025"
+NO_LIVE = "Оперативный прогноз ещё не подключён, используйте режим «История»"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.store = Store()
+    yield
+
+
+app = FastAPI(title="Wildfire Risk KZ", lifespan=lifespan)
+
+
+@app.exception_handler(auth.AuthError)
+def _auth_error(_: Request, e: auth.AuthError):
+    return JSONResponse({"detail": e.text}, status_code=e.code)
+
+
+def user(authorization: str = Header("")) -> dict:
+    return auth.check(authorization.removeprefix("Bearer ").strip())
+
+
+def store(request: Request) -> Store:
+    return request.app.state.store
+
+
+class LoginRequest(BaseModel):
+    login: str
+    password: str
+
+
+class CellRequest(BaseModel):
+    lat: float
+    lon: float
+    date: dt.date | None = None  # None = live forecast
+
+
+@app.post("/api/v1/auth/login")
+def sign_in(q: LoginRequest):
+    return auth.login(q.login, q.password)
+
+
+@app.get("/api/v1/auth/me")
+def me(u: dict = Depends(user)):
+    return u
+
+
+@app.get("/api/v1/health")
+def health():
+    return {"status": "ok", "model": "wildfire-lgbm-kz"}
+
+
+@app.get("/api/v1/predict/grid", dependencies=[Depends(user)])
+def grid(date: dt.date, s: Store = Depends(store)):
+    cells = s.grid(date)
+    if cells is None:
+        raise HTTPException(404, NO_DATE)
+    return {"date": date.isoformat(), "mode": "historical", "cells": cells}
+
+
+@app.get("/api/v1/predict/live", dependencies=[Depends(user)])
+def live():
+    raise HTTPException(503, NO_LIVE)
+
+
+@app.get("/api/v1/season", dependencies=[Depends(user)])
+def season(year: int, s: Store = Depends(store)):
+    days = s.season(year)
+    if not days:
+        raise HTTPException(404, NO_DATE)
+    return {"year": year, "days": days}
+
+
+@app.post("/api/v1/predict/cell", dependencies=[Depends(user)])
+def cell(q: CellRequest, s: Store = Depends(store)):
+    cell_id = s.nearest(q.lat, q.lon)
+    if cell_id is None:
+        raise HTTPException(422, "Точка вне границ Казахстана")
+    if q.date is None:
+        raise HTTPException(503, NO_LIVE)
+    detail = s.cell(cell_id, q.date)
+    if detail is None:
+        raise HTTPException(404, NO_DATE)
+    return detail

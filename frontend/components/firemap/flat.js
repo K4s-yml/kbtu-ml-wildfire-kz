@@ -1,0 +1,40 @@
+// Запасная карта на обычном холсте: те же столбы и тот же интерфейс, что у Scene, но без WebGL.
+import { THRESHOLDS, LEVELS, levelOf, pct } from './scene.js';
+const KX = Math.cos((48 * Math.PI) / 180), CITIES = [['Астана', 51.13, 71.43], ['Алматы', 43.24, 76.92], ['Костанай', 53.21, 63.63], ['Семей', 50.41, 80.25], ['Шымкент', 42.34, 69.59], ['Атырау', 47.11, 51.92], ['Караганда', 49.8, 73.1], ['Актобе', 50.28, 57.17]], RGB = ['107,111,122', '217,154,61', '255,122,31', '255,46,76'];
+export class Flat {
+  constructor(el, geo, opt) {
+    Object.assign(this, { el, geo, opt, n: geo.cells.length, p: new Float32Array(geo.cells.length), sel: -1, hov: -1, min: 0, fires: true, k: 0, mode: '3d', inset: { l: 0, r: 0, t: 0, b: 0 }, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, alive: true });
+    const c = (this.c = document.createElement('canvas')); c.style.cssText = 'display:block;width:100%;height:100%;cursor:pointer'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Карта Казахстана: чем выше и ярче столб, тем вероятнее пожар в ячейке'); el.appendChild(c);
+    const d = (n) => { const e = document.createElement('div'); e.className = n; el.appendChild(e); return e; }; this.lb = d('w-lb'); this.labels = CITIES.map(([t, la, lo]) => { const e = document.createElement('span'); e.textContent = t; this.lb.appendChild(e); return [e, lo, la]; }); this.pin = d('w-pin'); this.pin.hidden = true; this.tip = d('w-tip'); this.tip.hidden = true;
+    c.onpointermove = (e) => { if (e.pointerType !== 'mouse') return; const i = this.pick(e.offsetX, e.offsetY); this.hover(i, e.offsetX, e.offsetY); }; c.onpointerleave = () => this.hover(-1); c.onclick = (e) => { const i = this.pick(e.offsetX, e.offsetY); if (i >= 0) { this.select(i); opt.onSelect?.(i); } };
+    this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(el);
+  }
+  proj(lon, lat, z = 0) { // наклонённая плоскость с перспективой или вид сверху
+    const x = (lon - 67) * KX, y = lat - 48, I = this.inset, W = this.w - I.l - I.r, H = this.h - I.t - I.b, cx = I.l + W / 2, cy = I.t + H / 2; if (this.mode === 'top') { const s = Math.min(W / 28.4, H / 16.4); return [cx + x * s, cy - y * s, s]; }
+    const a = -0.13, X = x * Math.cos(a) - y * Math.sin(a), Y = x * Math.sin(a) + y * Math.cos(a), D = 46, t = 0.58, d = D + Y * Math.cos(t) - z * Math.sin(t), f = Math.min(W / 29.5, H / 13) * D; return [cx + (X * f) / d, cy + H * 0.1 - ((Y * Math.sin(t) + z * Math.cos(t)) * f) / d, f / d];
+  }
+  draw() {
+    const c = this.c, R = Math.min(devicePixelRatio || 1, 2), w = (this.w = this.el.clientWidth), h = (this.h = this.el.clientHeight); if (!w || !h) return; c.width = w * R; c.height = h * R; const g = c.getContext('2d'); g.scale(R, R); g.fillStyle = '#060709'; g.fillRect(0, 0, w, h);
+    const path = (pts, dy = 0) => { g.beginPath(); pts.forEach((q, i) => { const p = this.proj(q[0], q[1]); g[i ? 'lineTo' : 'moveTo'](p[0], p[1] + dy); }); }, top = this.mode === 'top', o = this.geo.outline[0], e = 1 - (1 - this.k) ** 3;
+    if (!top) for (let k = 26; k > 0; k -= 2) { path(o, k); g.fillStyle = `rgb(${10 + (26 - k)},${11 + (26 - k)},${14 + (26 - k) * 1.3})`; g.fill(); } path(o); g.fillStyle = '#0D0E12'; g.fill(); g.strokeStyle = '#FFFFFF1C'; g.lineWidth = 1; this.geo.borders.forEach((l) => { path(l); g.stroke(); }); path(o); g.shadowColor = '#AEB6D8'; g.shadowBlur = 9; g.strokeStyle = '#B9BFD4'; g.lineWidth = 1.4; g.stroke(); g.shadowBlur = 0;
+    const ord = (this.ord ??= [...Array(this.n).keys()].sort((a, b) => this.geo.cells[b][0] - this.geo.cells[a][0])); this.pos = [];
+    for (const i of ord) {
+      const [la, lo] = this.geo.cells[i], p = (this.q ? this.q[i] + (this.p[i] - this.q[i]) * e : this.p[i]), l = levelOf(p), on = l >= this.min, b = this.proj(lo, la), s = b[2];
+      if (top) { const W = KX * 0.44 * s, H = 0.44 * s; g.fillStyle = !on || l < 1 ? '#1B1D24' : l < 2 ? '#74501F' : `rgb(${RGB[l]})`; g.fillRect(b[0] - W / 2, b[1] - H / 2, W, H); this.pos[i] = b; } else if (l < 1 || !on) { g.fillStyle = '#4A4E5A'; g.beginPath(); g.ellipse(b[0], b[1], 0.045 * s, 0.026 * s, 0, 0, 7); g.fill(); this.pos[i] = b; }
+      else { const t = this.proj(lo, la, p * 7.6), G = g.createLinearGradient(0, b[1], 0, t[1]), W = (l < 2 ? 0.1 : 0.17) * s; G.addColorStop(0, `rgba(${RGB[l]},.05)`); G.addColorStop(1, `rgba(${RGB[l]},${l < 2 ? 0.75 : 1})`); if (l > 1) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${RGB[l]},.10)`; g.fillRect(t[0] - W * 1.6, t[1] - W, W * 3.2, (b[1] - t[1]) * 0.75); g.globalCompositeOperation = 'source-over'; } g.fillStyle = G; g.fillRect(b[0] - W / 2, t[1], W, b[1] - t[1]); if (l > 1) { g.fillStyle = l > 2 ? '#FFB9A8' : '#FFD2A0'; g.fillRect(b[0] - W / 2, t[1], W, Math.max(1.5, W * 0.4)); } this.pos[i] = t; }
+      if (i === this.sel || i === this.hov) { const W = KX * 0.25, H = 0.25; path([[lo - 0.25, la - H], [lo + 0.25, la - H], [lo + 0.25, la + H], [lo - 0.25, la + H], [lo - 0.25, la - H]]); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke(); }
+    }
+    if (this.fire && this.fires) { g.strokeStyle = '#A9EBFF'; g.fillStyle = '#EAFBFF'; g.shadowColor = '#A9EBFF'; g.shadowBlur = 7; g.lineWidth = 1.6; this.fire.forEach((f, i) => { if (!f) return; const c = this.geo.cells[i], b = this.proj(c[1], c[0]), t = this.pos[i], r = 0.17 * b[2]; g.beginPath(); g.ellipse(b[0], b[1], r, top ? r : r * 0.58, 0, 0, 7); g.stroke(); g.beginPath(); g.arc(t[0], t[1], 2.4, 0, 7); g.fill(); }); g.shadowBlur = 0; }
+    for (const [el, lo, la] of this.labels) { const q = this.proj(lo, la); el.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`; } if (this.sel >= 0 && this.pos[this.sel]) { const q = this.pos[this.sel]; this.pin.style.transform = `translate(${q[0].toFixed(1)}px,${(q[1] - 14).toFixed(1)}px) translate(-50%,-100%)`; } if (!this.drawn) { this.drawn = true; this.opt.onFirst?.(); }
+  }
+  run() { cancelAnimationFrame(this.raf); this.k = this.reduced ? 1 : 0; const t0 = performance.now(), f = (t) => { this.k = this.reduced ? 1 : Math.min(1, Math.max(0, t - t0) / 650); this.draw(); if (this.k < 1 && this.alive) this.raf = requestAnimationFrame(f); }; f(t0); }
+  setData({ p, fire }) { this.q = this.has ? this.p : new Float32Array(this.n); this.has = true; this.p = Float32Array.from(p); this.fire = fire ? Array.from(fire) : null; this._pin(); this.run(); }
+  setMin(l) { this.min = l; this.draw(); } setFires(on) { this.fires = on; this.draw(); } _pin() { this.pin.hidden = this.sel < 0; if (this.sel >= 0) this.pin.textContent = pct(this.p[this.sel]); }
+  select(i) { this.sel = i; this._pin(); this.draw(); } view(m) { this.mode = m; this.draw(); } setInset(o) { this.inset = o; this.draw(); } flyTo() {} intro() {}
+  pick(x, y) { let m = 1e9, hit = -1; for (let i = 0; i < this.n; i++) { const t = this.pos?.[i]; if (!t) continue; const c = this.geo.cells[i], b = this.proj(c[1], c[0]), dx = Math.abs(x - b[0]), s = b[2]; if (dx < 0.12 * s && y > t[1] - 3 && y < b[1] + 2 && levelOf(this.p[i]) > 0) { const d = dx - 1000 - b[1]; if (d < m) { m = d; hit = i; } } else { const d = Math.hypot(dx / KX, (y - b[1]) / (this.mode === 'top' ? 1 : 0.56)); if (d < 0.32 * s && d < m) { m = d; hit = i; } } } return hit; }
+  hover(i, x, y) {
+    if (i !== this.hov) { this.hov = i; this.tip.hidden = i < 0; this.draw(); if (i >= 0) { const L = LEVELS[levelOf(this.p[i])], add = (n, s, c) => { const e = document.createElement(n); e.textContent = s; if (c) e.style.color = c; this.tip.appendChild(e); }; this.tip.replaceChildren(); add('b', pct(this.p[i])); add('strong', L.ru, L.color); add('span', this.geo.regions[this.geo.cells[i][2]] + ', ' + this.opt.cellId(i)); if (this.fire) add('span', this.fire[i] ? 'Реальный пожар: да' : 'Реальный пожар: нет'); } }
+    if (i >= 0) { const t = this.tip, a = t.offsetWidth, b = t.offsetHeight; t.style.transform = `translate(${Math.min(this.w - a - 8, x + 18)}px,${y - b - 14 < 4 ? y + 22 : y - b - 14}px)`; }
+  }
+  destroy() { this.alive = false; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.el.replaceChildren(); }
+}
