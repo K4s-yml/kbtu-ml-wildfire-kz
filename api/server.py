@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -19,6 +20,8 @@ NO_DATE = "Нет данных на эту дату: доступны март�
 async def lifespan(app: FastAPI):
     app.state.store = Store()
     app.state.live = Live(app.state.store.cells)
+    if os.getenv("LIVE_PREWARM", "1") == "1":
+        app.state.live.get()  # start the slow weather download now, not on the first click
     yield
 
 

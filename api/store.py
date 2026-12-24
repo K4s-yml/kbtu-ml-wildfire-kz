@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
@@ -46,8 +47,7 @@ class Store:
                              filters=[("date", ">=", pd.Timestamp(f"{YEARS[0]}-01-01")),
                                       ("date", "<", pd.Timestamp(f"{YEARS[1] + 1}-01-01"))])
         df = df.sort_values(["date", "cell_id"]).reset_index(drop=True)
-        log.info("Scoring %s cell-days", len(df))
-        df["p"] = self.bundle.predict_proba(df)
+        df["p"] = self._scores(df, model_path, data_path)
         self.df = df
         self.days = {d.date(): slice(i[0], i[-1] + 1) for d, i in df.groupby("date").indices.items()}
 
@@ -55,6 +55,22 @@ class Store:
         self.cells = cells[["cell_id", "lat", "lon"]].reset_index(drop=True)
         self.region = dict(zip(self.cells.cell_id, _regions(self.cells.lat.values, self.cells.lon.values)))
         self.static = df.drop_duplicates("cell_id")[["cell_id", "lat", "lon", *STATIC_FEATURES]]
+
+    def _scores(self, df: pd.DataFrame, model_path, data_path) -> np.ndarray:
+        """Score once; later starts read the cache. The key changes when either file changes."""
+        stamp = "".join(f"{s.st_size}:{s.st_mtime_ns};" for s in (os.stat(model_path), os.stat(data_path)))
+        cache = pathlib.Path(data_path).parent / f"scores_{hashlib.sha256(stamp.encode()).hexdigest()[:16]}.npy"
+        if cache.exists():
+            scores = np.load(cache)
+            if len(scores) == len(df):
+                return scores
+        log.info("Scoring %s cell-days", len(df))
+        scores = self.bundle.predict_proba(df)
+        try:
+            np.save(cache, scores)
+        except OSError as e:
+            log.warning("Cannot cache scores: %s", e)
+        return scores
 
     def _check_hash(self, data_path):
         card = ROOT / "reports" / "final_metrics.json"

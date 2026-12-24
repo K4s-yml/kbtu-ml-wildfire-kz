@@ -19,7 +19,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 TMP = pathlib.Path(tempfile.mkdtemp())
 os.environ.update(USERS_FILE=str(TMP / "users.json"), SECRET_FILE=str(TMP / "secret"),
                   MODEL_PATH=str(TMP / "bundle.joblib"), DATA_PATH=str(TMP / "dataset.parquet"),
-                  LIVE_CACHE=str(TMP / "live"))
+                  LIVE_CACHE=str(TMP / "live"), LIVE_PREWARM="0")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

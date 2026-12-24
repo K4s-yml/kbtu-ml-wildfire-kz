@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    command: uvicorn api.server:app --host 0.0.0.0 --port 8000
+    environment:
+      USERS_FILE: /app/state/users.json
+      SECRET_FILE: /app/state/secret
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data
+      - state:/app/state
+    ports:
+      - "127.0.0.1:8000:8000"
+  frontend:
+    build: .
+    working_dir: /app/frontend
+    command: streamlit run app.py --server.address 0.0.0.0 --server.port 8501 --browser.gatherUsageStats false
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - api
+volumes:
+  state:
