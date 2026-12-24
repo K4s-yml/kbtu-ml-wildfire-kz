@@ -5,7 +5,9 @@ import os
 import pathlib
 import sys
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 import joblib
 import lightgbm as lgb
@@ -16,11 +18,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 TMP = pathlib.Path(tempfile.mkdtemp())
 os.environ.update(USERS_FILE=str(TMP / "users.json"), SECRET_FILE=str(TMP / "secret"),
-                  MODEL_PATH=str(TMP / "bundle.joblib"), DATA_PATH=str(TMP / "dataset.parquet"))
+                  MODEL_PATH=str(TMP / "bundle.joblib"), DATA_PATH=str(TMP / "dataset.parquet"),
+                  LIVE_CACHE=str(TMP / "live"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from api import auth  # noqa: E402
+from api import auth, live  # noqa: E402
 from api.server import app  # noqa: E402
 from wildfire.model_utils import FEATURES, WildfireModel  # noqa: E402
 
@@ -76,7 +79,30 @@ class ApiContract(unittest.TestCase):
     def test_errors(self):
         self.assertEqual(self.cell(lat=10, lon=10, date="2024-08-15").status_code, 422)
         self.assertEqual(self.client.get("/api/v1/predict/grid?date=2023-01-01", headers=self.h).status_code, 404)
-        self.assertEqual(self.client.get("/api/v1/predict/live", headers=self.h).status_code, 503)
+
+    def test_live(self):
+        today = dt.datetime.now(dt.timezone.utc).date()
+        days = [(today - dt.timedelta(45 - i)).isoformat() for i in range(46)]
+        values = dict(zip(live.DAILY, (20.0, 28.0, 5.0, 0.0, 25.0, 0.1)))
+        daily = {"time": days, **{k: [v] * 46 for k, v in values.items()}}
+        daily["precipitation_sum"][-4] = 5.0
+        got = live.features(daily, today)
+        self.assertEqual((got["days_without_rain"], got["precip_7d"], got["temp_7d_mean"]), (3, 5.0, 20.0))
+        self.assertLess(got["humidity_min"], got["humidity_mean"])
+
+        with mock.patch.object(live, "_get", lambda s, p: [{"daily": daily}] * len(p["latitude"].split(","))):
+            first = self.client.get("/api/v1/predict/live", headers=self.h)
+            self.assertEqual(first.status_code, 503)
+            for _ in range(100):
+                reply = self.client.get("/api/v1/predict/live", headers=self.h)
+                if reply.status_code == 200:
+                    break
+                time.sleep(0.05)
+        cells = reply.json()["cells"]
+        self.assertEqual(len(cells), 20)
+        self.assertIsNone(cells[0]["actual_fire"])
+        detail = self.cell(lat=cells[0]["lat"], lon=cells[0]["lon"]).json()
+        self.assertAlmostEqual(detail["probability"], cells[0]["probability"])
 
 
 if __name__ == "__main__":
