@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+numpy
+pandas
+pyarrow
+lightgbm
+scikit-learn
+joblib
+PyYAML
+httpx

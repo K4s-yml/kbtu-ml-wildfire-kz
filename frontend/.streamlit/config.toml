@@ -1,0 +1,18 @@
+[server]
+port = 8501
+headless = true
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+# Тема нужна только на первые мгновения загрузки. Весь вид живёт в components/firemap/ui.css
+[theme]
+base = "dark"
+primaryColor = "#FF7A1F"
+backgroundColor = "#060709"
+secondaryBackgroundColor = "#0F1014"
+textColor = "#F5F2EE"
