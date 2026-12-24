@@ -31,3 +31,4 @@ mlartifacts/
 # api: accounts and signing key; geo.json is map geometry, not a model file
 api/users.json
 api/.secret
+data/scores_*.npy
