@@ -54,6 +54,7 @@ class Store:
         cells = df.drop_duplicates("cell_id").sort_values("cell_id")
         self.cells = cells[["cell_id", "lat", "lon"]].reset_index(drop=True)
         self.region = dict(zip(self.cells.cell_id, _regions(self.cells.lat.values, self.cells.lon.values)))
+        self.static = df.drop_duplicates("cell_id")[["cell_id", "lat", "lon", *STATIC_FEATURES]]
 
     def _check_hash(self, data_path):
         card = ROOT / "reports" / "final_metrics.json"
@@ -66,14 +67,19 @@ class Store:
         s = self.days.get(date)
         return None if s is None else self.df.iloc[s]
 
-    def grid(self, date: dt.date) -> list[dict] | None:
-        day = self.day(date)
+    def live_day(self, weather: pd.DataFrame) -> pd.DataFrame:
+        day = self.static.merge(weather, on="cell_id").sort_values("cell_id").reset_index(drop=True)
+        day["p"] = self.bundle.predict_proba(day)
+        return day
+
+    def grid(self, day: pd.DataFrame | None) -> list[dict] | None:
         if day is None:
             return None
         levels = risk_level(day.p.values, self.bundle.thresholds)
         return [{"cell_id": c, "lat": float(a), "lon": float(o), "region": self.region[c],
-                 "probability": float(p), "risk_level": str(lv), "actual_fire": int(f)}
-                for c, a, o, p, lv, f in zip(day.cell_id, day.lat, day.lon, day.p, levels, day.fire_next_3d)]
+                 "probability": float(p), "risk_level": str(lv), "actual_fire": None if f is None else int(f)}
+                for c, a, o, p, lv, f in zip(day.cell_id, day.lat, day.lon, day.p, levels,
+                                             day.get("fire_next_3d", [None] * len(day)))]
 
     def season(self, year: int) -> list[dict]:
         t = self.bundle.thresholds
@@ -89,8 +95,7 @@ class Store:
         i = int(d.argmin())
         return None if d[i] > 0.25 + 1e-9 else self.cells.cell_id.iloc[i]
 
-    def cell(self, cell_id: str, date: dt.date) -> dict | None:
-        day = self.day(date)
+    def cell(self, cell_id: str, date: dt.date, day: pd.DataFrame | None) -> dict | None:
         if day is None:
             return None
         row = day[day.cell_id == cell_id]
@@ -104,7 +109,8 @@ class Store:
         p = float(r.p)
         return {"cell_id": cell_id, "lat": float(r.lat), "lon": float(r.lon), "region": self.region[cell_id],
                 "date": date.isoformat(), "probability": p,
-                "risk_level": risk_level(p, self.bundle.thresholds), "actual_fire": int(r.fire_next_3d),
+                "risk_level": risk_level(p, self.bundle.thresholds),
+                "actual_fire": int(r["fire_next_3d"]) if "fire_next_3d" in day else None,
                 "weather_summary": {k: float(r[k]) for k in WEATHER_SHOWN},
                 "terrain_summary": {k: float(r[k]) for k in STATIC_FEATURES},
                 "top_factors": [{"feature": features[i], "value": float(r[features[i]]),

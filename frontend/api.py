@@ -16,6 +16,10 @@ class Denied(Exception):
     """401, 429 или 503 от входа: текст показываем пользователю."""
 
 
+class NotReady(Exception):
+    """503 от прогноза: свежая погода ещё загружается."""
+
+
 class ApiDown(Exception):
     """Бэкенд не отвечает или вернул 5xx."""
 
@@ -38,6 +42,8 @@ def _call(method, path, token=None, **kw):
         raise ApiDown(f"нет ответа {TIMEOUT} секунд") from e
     if r.status_code == 401 or (path.startswith("/auth/") and r.status_code in (429, 503)):
         raise Denied(_detail(r) or "Войди в систему")
+    if r.status_code == 503 and path.startswith("/predict/"):
+        raise NotReady(_detail(r) or "Прогноз ещё готовится")
     if r.status_code == 422:
         raise OutOfBounds(r.text)
     if not r.ok:

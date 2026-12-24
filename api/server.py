@@ -9,15 +9,16 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import auth
+from .live import Live
 from .store import Store
 
 NO_DATE = "Нет данных на эту дату: доступны март–октябрь 2022–2025"
-NO_LIVE = "Оперативный прогноз ещё не подключён, используйте режим «История»"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.store = Store()
+    app.state.live = Live(app.state.store.cells)
     yield
 
 
@@ -35,6 +36,14 @@ def user(authorization: str = Header("")) -> dict:
 
 def store(request: Request) -> Store:
     return request.app.state.store
+
+
+def live_day(request: Request):
+    """(date, scored frame) for today, or 503 while the weather is still loading."""
+    date, weather, message = request.app.state.live.get()
+    if weather is None:
+        raise HTTPException(503, message)
+    return date, store(request).live_day(weather)
 
 
 class LoginRequest(BaseModel):
@@ -65,15 +74,16 @@ def health():
 
 @app.get("/api/v1/predict/grid", dependencies=[Depends(user)])
 def grid(date: dt.date, s: Store = Depends(store)):
-    cells = s.grid(date)
+    cells = s.grid(s.day(date))
     if cells is None:
         raise HTTPException(404, NO_DATE)
     return {"date": date.isoformat(), "mode": "historical", "cells": cells}
 
 
 @app.get("/api/v1/predict/live", dependencies=[Depends(user)])
-def live():
-    raise HTTPException(503, NO_LIVE)
+def live(request: Request, s: Store = Depends(store)):
+    date, day = live_day(request)
+    return {"date": date.isoformat(), "mode": "live", "cells": s.grid(day)}
 
 
 @app.get("/api/v1/season", dependencies=[Depends(user)])
@@ -85,13 +95,12 @@ def season(year: int, s: Store = Depends(store)):
 
 
 @app.post("/api/v1/predict/cell", dependencies=[Depends(user)])
-def cell(q: CellRequest, s: Store = Depends(store)):
+def cell(q: CellRequest, request: Request, s: Store = Depends(store)):
     cell_id = s.nearest(q.lat, q.lon)
     if cell_id is None:
         raise HTTPException(422, "Точка вне границ Казахстана")
-    if q.date is None:
-        raise HTTPException(503, NO_LIVE)
-    detail = s.cell(cell_id, q.date)
+    date, day = live_day(request) if q.date is None else (q.date, s.day(q.date))
+    detail = s.cell(cell_id, date, day)
     if detail is None:
         raise HTTPException(404, NO_DATE)
     return detail

@@ -22,19 +22,23 @@ st.html("""<style>
 
 
 def load(q: dict, token: str) -> dict:
-    live = q["mode"] == "live"
-    grid = api.live(token) if live else api.grid(q["date"], token)
+    live, waiting = q["mode"] == "live", None
+    try:
+        grid = api.live(token) if live else api.grid(q["date"], token)
+    except api.NotReady as e:  # пока грузится погода, показываем историю и пояснение
+        live, waiting, q = False, str(e), START
+        grid = api.grid(q["date"], token)
     cells, date = grid["cells"], grid["date"]
     when = None if live else date
     top = max(cells, key=lambda c: c["probability"])  # пустое состояние: самая опасная ячейка дня
-    point, error = q.get("point") or (top["lat"], top["lon"]), None
+    point, error = q.get("point") or (top["lat"], top["lon"]), ("Прогноз ещё не готов", waiting) if waiting else None
     try:
         detail = api.cell(point[0], point[1], when, token)
         st.session_state.good = (detail["lat"], detail["lon"])
     except api.OutOfBounds:
         error = ("Точка вне Казахстана", f"{point[0]}, {point[1]} не попадает в сетку. Карта покрывает широту 40.5–55.5 и долготу 46.5–87.5 внутри границ страны.")
         detail = api.cell(*st.session_state.get("good", (top["lat"], top["lon"])), when, token)
-    return {"mode": q["mode"], "date": date, "detail": detail, "error": error, "fly": bool(q.get("fly")) and not error,
+    return {"mode": "live" if live else "hist", "date": date, "detail": detail, "error": error, "fly": bool(q.get("fly")) and not error,
             "cells": [[c["lat"], c["lon"], c["region"], str(c["cell_id"])] for c in cells],
             "p": [round(c["probability"], 5) for c in cells], "fire": None if live else [c["actual_fire"] for c in cells],
             "days": None if live else api.season(int(date[:4]), token)}
