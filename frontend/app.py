@@ -32,12 +32,17 @@ def load(q: dict, token: str) -> dict:
     try:
         grid = api.live(token) if live else api.grid(q["date"], token)
     except api.NotReady as e:  # пока грузится погода, показываем историю и пояснение
-        live, waiting, q = False, str(e), START
+        live, waiting, q = False, ("Прогноз ещё не готов", str(e)), START
+        grid = api.grid(q["date"], token)
+    except api.NoData as e:  # остаёмся на последней показанной дате и говорим почему
+        waiting, q = ("Нет данных на эту дату", "В демо есть только август 2024." if os.getenv("DEMO") else str(e)), {**START, "date": st.session_state.get("shown", START["date"]), "point": q.get("point")}
         grid = api.grid(q["date"], token)
     cells, date = grid["cells"], grid["date"]
+    if not live:
+        st.session_state.shown = date
     when = None if live else date
     top = max(cells, key=lambda c: c["probability"])  # пустое состояние: самая опасная ячейка дня
-    point, error = q.get("point") or (top["lat"], top["lon"]), ("Прогноз ещё не готов", waiting) if waiting else None
+    point, error = q.get("point") or (top["lat"], top["lon"]), waiting
     try:
         detail = api.cell(point[0], point[1], when, token)
         st.session_state.good = (detail["lat"], detail["lon"])
