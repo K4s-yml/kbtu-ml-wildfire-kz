@@ -4,6 +4,10 @@ Spatiotemporal binary classification pipeline predicting wildfire occurrence (`f
 
 All pipeline split boundaries and static-source thresholds are defined in `configs/data.yaml`.
 
+## Web interface and API
+
+On Windows run `start.bat` (needs `models/wildfire_bundle.joblib` and `data/dataset.parquet`), or `demo.bat` to see the interface on synthetic data without them. Docker and manual start: [api/README.md](api/README.md) (in Russian).
+
 ## Data Pipeline & Reproducibility
 
 1. Clone and install dependencies:
