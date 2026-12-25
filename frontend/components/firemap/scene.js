@@ -50,7 +50,7 @@ export class Scene {
     let last = 0, seen = 0, sum = 0; const loop = () => { if (!this.alive) return; requestAnimationFrame(loop);
       // без видеокарты 3D превращается в слайд-шоу: меряем первые кадры и честно уходим на запасную карту
       if (this.ready && this.drawn && !this.manual && !document.hidden && seen < 9) { const t = performance.now(); if (last && ++seen > 2) sum += t - last; last = t; if (seen === 9 && sum / 7 > 200) return fail('слишком медленно, ' + Math.round(sum / 7) + ' мс на кадр'); } else if (document.hidden) last = 0;
-      if (this.ready && !document.hidden && !this.manual) this.frame(Math.min(this.clock.getDelta(), 0.1)); }; loop();
+      if (this.ready && !document.hidden && !this.manual && this._due()) this.frame(Math.min(this.clock.getDelta(), 0.1)); }; loop();
   }
   hz(lon, lat) { const R = this.geo.relief, x = (lon - R.lon0) / R.step, y = (lat - R.lat0) / R.step, i = Math.min(R.nx - 2, Math.max(0, Math.floor(x))), j = Math.min(R.ny - 2, Math.max(0, Math.floor(y))), a = Math.min(1, Math.max(0, x - i)), b = Math.min(1, Math.max(0, y - j)), q = (u, v) => R.z[v * R.nx + u]; return 1.5 * Math.pow(((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 190, 0.85); }
   _heat() { this.hd = new Uint8Array(84 * 32 * 4); this.ht = new THREE.DataTexture(this.hd, 84, 32, THREE.RGBAFormat); this.ht.minFilter = this.ht.magFilter = THREE.LinearFilter; this.u.uHeat.value = this.ht; this.hi = this.geo.cells.map((c) => (Math.round((c[0] - 40.25) * 2) * 84 + Math.round((c[1] - 46.25) * 2)) * 4); }
@@ -131,6 +131,8 @@ export class Scene {
     for (const o of [this.a, this.f]) for (const s in o) o[s].needsUpdate = true; this.ring.geometry.instanceCount = this.cap.geometry.instanceCount = k; this._hot(); this._pin();
   }
   _hot() { const src = []; for (let i = 0; i < this.n; i++) if (this.p[i] > THRESHOLDS[2] && 3 >= this.min) src.push(i); const m = this.reduced || !src.length ? 0 : Math.min(this.N, 60 + src.length * 14); for (let i = 0; i < m; i++) { const c = src[(Math.random() * src.length) | 0]; this.eb[i * 3] = this.cx(c) + (Math.random() - 0.5) * 0.3; this.eb[i * 3 + 1] = this.a.aBase.getX(c) + this.p[c] * HK * Math.random(); this.eb[i * 3 + 2] = this.cz(c) + (Math.random() - 0.5) * 0.4; } this.emb.geometry.setDrawRange(0, m); this.emb.geometry.attributes.position.needsUpdate = true; this.u.uK.value = 0; }
+  // не рисовать чаще нужного: на 144 Гц сцена отнимала процессор у сервера на том же ноутбуке
+  _due() { const t = performance.now(), gap = 1000 / (this.fps || 60); if (t - (this.painted || 0) < gap - 4) return false; this.painted = t; return true; }
   setMin(l) { if (l === this.min) return; this.u.uMinPrev.value = this.min; this.min = l; this.u.uMin.value = l; this.u.uF.value = this.reduced ? 1 : 0; }
   setFires(on) { this.fires = on; }
   select(i) { this.sel = i; this.u.uSel.value = i; this._pin(); }
