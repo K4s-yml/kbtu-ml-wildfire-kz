@@ -110,7 +110,8 @@ class ApiContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(live, "CACHE_DIR", pathlib.Path(d)), \
                 mock.patch.object(live, "_get", offline):
             feed = live.Live(cells)
-            feed._fetch(dt.datetime.now(dt.timezone.utc).date(), pathlib.Path(d) / "x.parquet")
+            with self.assertLogs(live.log, "ERROR"):
+                feed._fetch(dt.datetime.now(dt.timezone.utc).date(), pathlib.Path(d) / "x.parquet")
             message = feed.get()[2]
         self.assertIn("проверьте интернет", message)
         self.assertLess(len(message), 200)
