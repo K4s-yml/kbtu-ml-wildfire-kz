@@ -9,7 +9,6 @@ import json
 import pathlib
 import sys
 
-import numpy as np
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

@@ -81,3 +81,22 @@ Inference: `from wildfire.model_utils import load_production_model, risk_level` 
 After copying `mlruns/` to another machine run `python scripts/fix_mlruns_paths.py` once.
 Notes: the dataset has no `*_noon` columns, so FWI uses daily `temp_max`, `humidity_min`, `wind_max`, `precip_sum`.
 Metrics: `reports/final_metrics.json`.
+
+## MLOps, CI & Quality Gate
+
+Automated checks run on every push and pull request via GitHub Actions (`.github/workflows/ci.yml`):
+
+* `ruff check .` — static lint checks (`pyproject.toml`)
+* `make test` — unit and API contract tests (`tests/`)
+* `make smoke` — synthetic end-to-end pipeline smoke tests (`scripts/smoke_test.py`, `scripts/smoke_test_gee.py`)
+* `make quality-gate` — validates `reports/final_metrics.json` against `reports/baseline_metrics.json`, `models/risk_thresholds.json`, feature contract, and spatial generalization gates (`scripts/quality_gate.py`)
+* `docker build` — verifies container build and `api.server` imports
+
+Local CI mirror and containerized stack (with `/api/v1/health` and Streamlit healthchecks):
+
+```bash
+make ci              # run lint, unit tests, smoke tests, and quality gate locally
+make promote         # run quality gate and promote @candidate -> @production in MLflow Registry
+make docker-up       # build and start API (8000) + Streamlit UI (8501)
+make docker-down     # stop containers
+``` 
