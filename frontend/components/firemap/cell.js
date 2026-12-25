@@ -1,5 +1,5 @@
 // Тексты и разметка. Принимает ответ POST /api/v1/predict/cell как есть.
-import { LEVELS, THRESHOLDS, levelOf, pct } from './scene.js';
+import { LEVELS, THRESHOLDS, levelOf, pct, reported } from './scene.js';
 export const num = (v, d = 1) => v.toLocaleString('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 export const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
 export const oblast = (r) => (/бласть/.test(r) ? r : /ая$/.test(r) ? r + ' область' : 'Область ' + r);
@@ -16,11 +16,11 @@ export const FEATURES = {
 const feat = (f) => { const [n, u, d, k] = FEATURES[f.feature] || [esc(f.feature), '', 2, 1]; return `${n} ${num(f.value * k, d)}${u ? ' ' + u : ''}`; };
 const offSeason = (date) => { const m = +String(date).slice(5, 7); return m < 3 || m > 10; };
 export function cellHTML(d) {
-  const p = d.probability, l = levelOf(p), M = 0.65, E = [0, ...THRESHOLDS, M], w = d.weather_summary, t = d.terrain_summary, mx = Math.max(0.6, ...d.top_factors.map((f) => Math.abs(f.contribution)));
+  const p = d.probability, l = levelOf(p), M = Math.max(0.65, THRESHOLDS[2] * 1.25), E = [0, ...THRESHOLDS, M], w = d.weather_summary, t = d.terrain_summary, mx = Math.max(0.6, ...d.top_factors.map((f) => Math.abs(f.contribution)));
   const land = Object.keys(LAND).map((k) => [t[k] || 0, ...LAND[k]]).filter((q) => q[0] > 0.015).sort((a, b) => b[0] - a[0]), wx = (a) => `<div class="wx">${a.map((q) => `<p><b>${q[0]}<small> ${q[1]}</small></b>${q[2]}</p>`).join('')}</div>`;
   return `<div><h2>${esc(oblast(d.region))}</h2><p class="id">Ячейка ${esc(d.cell_id)}, около 40 × 55 км</p><div class="pr" style="--c:${LEVELS[l].color}"><b>${num(p * 100)}<small> %</small></b><span>${LEVELS[l].ru}</span></div>
 <div class="sc">${LEVELS.map((v, i) => `<i class="${i === l ? 'on' : ''}" style="--c:${v.color};flex:${(E[i + 1] - E[i]) * 100}"></i>`).join('')}<em style="left:${Math.min(98, (p / M) * 100)}%"></em>${THRESHOLDS.map((q) => `<span style="left:${(q / M) * 100}%">${num(q * 100)}</span>`).join('')}</div>
-<p class="say">${offSeason(d.date) ? '<b>Вне сезона.</b> Модель не обучалась на этих месяцах, число только для справки.' : `<b>${FREQ[l]}</b> таких ячеек действительно горят в следующие 3 дня.`}${d.actual_fire == null ? '' : d.actual_fire ? '<span class="f">Здесь был реальный пожар, NASA FIRMS</span>' : ' Здесь пожара не было.'}</p></div>
+<p class="say">${offSeason(d.date) ? '<b>Вне сезона.</b> Модель не обучалась на этих месяцах, число только для справки.' : reported() ? `<b>${FREQ[l]}</b> таких ячеек действительно горят в следующие 3 дня.` : ''}${d.actual_fire == null ? '' : d.actual_fire ? '<span class="f">Здесь был реальный пожар, NASA FIRMS</span>' : ' Здесь пожара не было.'}</p></div>
 <div><h3>Почему такой риск</h3><div class="sh">${d.top_factors.map((f) => { const v = f.contribution, q = (Math.abs(v) / mx) * 50; return `<div class="${v > 0 ? 'up' : 'dn'}"><span>${feat(f)}</span><span>${v > 0 ? '+' : '−'}${num(Math.abs(v), 2)}</span><u><i style="${v > 0 ? 'left' : 'right'}:50%;width:${q}%"></i></u></div>`; }).join('')}</div><p class="k2"><span>снижает</span><span>повышает</span></p></div>
 <div><h3>Погода</h3>${wx([[num(w.temp_max, 0), '°C', 'макс. температура'], [num(w.humidity_min, 0), '%', 'мин. влажность'], [num(w.wind_max, 0), 'км/ч', 'макс. ветер'], [num(w.precip_7d), 'мм', 'осадки за 7 дней'], [num(w.days_without_rain, 0), 'дн.', 'без дождя'], [num(w.soil_moisture, 2), '', 'влажность почвы']])}</div>
 <div><h3>Местность</h3><div class="ld">${land.map((q) => `<i style="flex:${q[0]};background:${q[2]}"></i>`).join('')}</div><div class="lk">${land.slice(0, 4).map((q) => `<span style="--c:${q[2]}">${q[1]} ${num(q[0] * 100, 0)} %</span>`).join('')}</div>${wx([[num(t.ndvi_mean, 2), '', 'NDVI'], [num(t.elev_mean, 0), 'м', 'высота'], [num(t.dist_built_km, 0), 'км', 'до посёлка']])}</div>`;

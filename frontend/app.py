@@ -57,7 +57,7 @@ def load(q: dict, token: str) -> dict:
     except api.OutOfBounds:
         error = ("Точка вне Казахстана", f"{point[0]}, {point[1]} не попадает в сетку. Карта покрывает широту 40.5–55.5 и долготу 46.5–87.5 внутри границ страны.")
         detail = api.cell(*st.session_state.get("good", (top["lat"], top["lon"])), when, token)
-    return {"mode": "live" if live else "hist", "date": date, "detail": detail, "error": error, "fly": bool(q.get("fly")) and not error,
+    return {"mode": "live" if live else "hist", "date": date, "t": grid.get("thresholds"), "detail": detail, "error": error, "fly": bool(q.get("fly")) and not error,
             "cells": [[c["lat"], c["lon"], c["region"], str(c["cell_id"])] for c in cells],
             "p": [round(c["probability"], 5) for c in cells], "fire": None if live else [c["actual_fire"] for c in cells],
             "days": None if live else api.season(int(date[:4]), token)}

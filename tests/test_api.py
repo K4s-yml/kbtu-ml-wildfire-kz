@@ -74,6 +74,9 @@ class ApiContract(unittest.TestCase):
         self.assertEqual({"cell_id", "lat", "lon", "region", "probability", "risk_level", "actual_fire"},
                          set(grid["cells"][0]))
         days = self.client.get("/api/v1/season?year=2024", headers=self.h).json()["days"]
+        t = grid["thresholds"]  # интерфейс красит и считает по ним, поэтому они должны совпадать с risk_level
+        for c in grid["cells"]:
+            self.assertEqual(c["risk_level"], ["Low", "Moderate", "High", "Extreme"][sum(c["probability"] > x for x in t)])
         self.assertEqual(len(days), 10)
 
     def test_cell_matches_grid(self):

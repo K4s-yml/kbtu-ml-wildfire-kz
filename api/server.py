@@ -82,18 +82,23 @@ def health(s: Store = Depends(store)):
     return {"status": "ok", "model": "wildfire-lgbm-kz", "demo": bool(getattr(s.bundle, "synthetic", False))}
 
 
+def levels(s: Store) -> list[float]:
+    """Границы уровней риска из самой модели: интерфейс красит и считает по ним."""
+    return [s.bundle.thresholds[k] for k in ("low_max", "moderate_max", "high_max")]
+
+
 @app.get("/api/v1/predict/grid", dependencies=[Depends(user)])
 def grid(date: dt.date, s: Store = Depends(store)):
     cells = s.grid(s.day(date))
     if cells is None:
         raise HTTPException(404, NO_DATE)
-    return {"date": date.isoformat(), "mode": "historical", "cells": cells}
+    return {"date": date.isoformat(), "mode": "historical", "thresholds": levels(s), "cells": cells}
 
 
 @app.get("/api/v1/predict/live", dependencies=[Depends(user)])
 def live(request: Request, s: Store = Depends(store)):
     date, day = live_day(request)
-    return {"date": date.isoformat(), "mode": "live", "cells": s.grid(day)}
+    return {"date": date.isoformat(), "mode": "live", "thresholds": levels(s), "cells": s.grid(day)}
 
 
 @app.get("/api/v1/season", dependencies=[Depends(user)])
