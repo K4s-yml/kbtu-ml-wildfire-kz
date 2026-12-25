@@ -77,9 +77,13 @@ class Live:
             if self.date == today and self.frame is not None:
                 return today, self.frame, ""
             cache = CACHE_DIR / f"{today}.parquet"
-            if cache.exists():
-                self.date, self.frame = today, pd.read_parquet(cache)
-                return today, self.frame, ""
+            if cache.exists() and not self._running:
+                try:
+                    self.date, self.frame = today, pd.read_parquet(cache)
+                    return today, self.frame, ""
+                except Exception:  # half-written file from an interrupted run: fetch again
+                    log.warning("Broken weather cache %s, loading again", cache)
+                    cache.unlink()
             message = f"Загружаю погоду: {self.done} из {len(self.cells)} ячеек. Это несколько минут, нажмите «Прогноз сейчас» позже."
             if not self._running:
                 if self.error:
@@ -105,7 +109,9 @@ class Live:
                     time.sleep(PAUSE)
             frame = pd.DataFrame(rows)
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            frame.to_parquet(cache, index=False)
+            tmp = cache.with_suffix(".tmp")
+            frame.to_parquet(tmp, index=False)
+            os.replace(tmp, cache)  # readers never see a half-written file
             with self._lock:
                 self.date, self.frame = today, frame
         except Exception as e:
