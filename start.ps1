@@ -9,6 +9,11 @@ $model = if ($env:MODEL_PATH) { $env:MODEL_PATH } else { "models\wildfire_bundle
 $data = if ($env:DATA_PATH) { $env:DATA_PATH } else { "data\dataset.parquet" }
 if (-not $Demo) { foreach ($f in $model, $data) { if (-not (Test-Path $f)) { Write-Host "Нет файла $f (см. api\README.md). Интерфейс без них: demo.bat" -ForegroundColor Red; exit 1 } } }
 
+# a second copy would silently connect to the first one API, which may be serving demo data
+if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) {
+    Write-Host "Порт 8000 занят: приложение уже открыто в другом окне. Закройте его и запустите снова." -ForegroundColor Red; exit 1
+}
+
 $py = ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { py -3.12 -m venv .venv; if (-not (Test-Path $py)) { python -m venv .venv } }
 if (-not (Test-Path ".venv\ready")) {

@@ -78,8 +78,8 @@ def me(u: dict = Depends(user)):
 
 
 @app.get("/api/v1/health")
-def health():
-    return {"status": "ok", "model": "wildfire-lgbm-kz"}
+def health(s: Store = Depends(store)):
+    return {"status": "ok", "model": "wildfire-lgbm-kz", "demo": bool(getattr(s.bundle, "synthetic", False))}
 
 
 @app.get("/api/v1/predict/grid", dependencies=[Depends(user)])
