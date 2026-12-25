@@ -22,7 +22,7 @@ st.html("""<style>
 </style>""")
 
 if os.getenv("DEMO"):  # synthetic model and data: must be visible on every screen and screenshot
-    st.html("""<div style="position:fixed;top:2px;left:50%;transform:translateX(-50%);z-index:1000001;pointer-events:none;width:max-content;max-width:94vw;
+    st.html("""<style>@media(max-width:620px){#demo{top:auto!important;bottom:2px}}</style><div id="demo" style="position:fixed;top:2px;left:50%;transform:translateX(-50%);z-index:1000001;pointer-events:none;width:max-content;max-width:94vw;
     background:#b00020;color:#fff;padding:2px 12px;border-radius:6px;font:600 12px/1.3 sans-serif;text-align:center">
     ДЕМО · синтетические данные и модель · это не прогноз</div>""")
 
