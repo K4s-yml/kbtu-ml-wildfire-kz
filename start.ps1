@@ -25,7 +25,15 @@ if (-not (Test-Path ".venv\ready")) {
 }
 if ($Demo -and -not (Test-Path $data)) { & $py -m api.demo; if ($LASTEXITCODE -ne 0) { exit 1 } }
 $users = if ($env:USERS_FILE) { $env:USERS_FILE } else { "api\users.json" }
-if (-not (Test-Path $users)) { Write-Host "Придумайте пароль (от 8 символов) для пользователя admin"; & $py -m api.auth add admin --name "Администратор" --role "Администратор" }
+if (-not (Test-Path $users)) {
+    # a mistyped password must not start the app with no user at all
+    foreach ($attempt in 1..3) {
+        Write-Host "Придумайте пароль (от 8 символов) для пользователя admin. При вводе он не виден."
+        & $py -m api.auth add admin --name "Администратор" --role "Администратор"
+        if (Test-Path $users) { break }
+    }
+    if (-not (Test-Path $users)) { Write-Host "Пользователь не создан, запустите ещё раз." -ForegroundColor Red; exit 1 }
+}
 
 $api = Start-Process $py "-m uvicorn api.server:app --host 127.0.0.1 --port 8000" -PassThru -NoNewWindow
 try {
