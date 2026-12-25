@@ -9,6 +9,10 @@ import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from './vendor/addons/environments/RoomEnvironment.js';
 
 export const THRESHOLDS = [0.0287, 0.1872, 0.3286];
+const REPORTED = THRESHOLDS.join();
+// пороги приходят от модели вместе с картой; массив меняется на месте, шейдеры читают его как uniform uTh
+export const setThresholds = (t) => { if (t?.length === 3) THRESHOLDS.splice(0, 3, ...t); };
+export const reported = () => THRESHOLDS.join() === REPORTED;
 export const LEVELS = [{ id: 'Low', ru: 'Низкий', color: '#6B6F7A' }, { id: 'Moderate', ru: 'Умеренный', color: '#D99A3D' }, { id: 'High', ru: 'Высокий', color: '#FF7A1F' }, { id: 'Extreme', ru: 'Критический', color: '#FF2E4C' }];
 export const levelOf = (p) => (p > THRESHOLDS[2] ? 3 : p > THRESHOLDS[1] ? 2 : p > THRESHOLDS[0] ? 1 : 0);
 export const pct = (p) => (p * 100).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
@@ -16,7 +20,6 @@ export const pct = (p) => (p * 100).toLocaleString('ru-RU', { minimumFractionDig
 const KX = Math.cos((48 * Math.PI) / 180), LON0 = 67, LAT0 = 48, HK = 7.6, BG = '#060709';
 const X = (lon) => (lon - LON0) * KX, Z = (lat) => -(lat - LAT0);
 const CITIES = [['Астана', 51.13, 71.43], ['Алматы', 43.24, 76.92], ['Костанай', 53.21, 63.63], ['Семей', 50.41, 80.25], ['Шымкент', 42.34, 69.59], ['Атырау', 47.11, 51.92], ['Караганда', 49.8, 73.1], ['Актобе', 50.28, 57.17], ['Кызылорда', 44.85, 65.5], ['Актау', 43.65, 51.17]];
-const T = THRESHOLDS.map((v) => v.toFixed(4));
 const NOISE = `
 float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
@@ -24,11 +27,11 @@ const HEAT = `uniform sampler2D uHeat;uniform float uMix;
 float hs(vec2 u){vec4 t=texture2D(uHeat,u);return mix(t.r,t.g,uMix);}
 float heat(vec2 u,float r){vec2 d=vec2(1./84.,1./32.)*r;return hs(u)*.25+(hs(u+vec2(d.x,0.))+hs(u-vec2(d.x,0.))+hs(u+vec2(0.,d.y))+hs(u-vec2(0.,d.y)))*.125+(hs(u+d)+hs(u-d)+hs(u+vec2(d.x,-d.y))+hs(u+vec2(-d.x,d.y)))*.0625;}
 vec3 burn(float h){return mix(mix(vec3(.16,.030,.006),vec3(1.,.17,.02),smoothstep(.05,.22,h)),vec3(1.,.014,.03),smoothstep(.20,.40,h))*smoothstep(.02,.34,h);}`;
-const ANIM = `attribute float aPrev,aNext,aBase,aDelay;uniform float uT,uMin,uMinPrev,uF,uFlat;
-float lvl(float p){return step(${T[0]},p)+step(${T[1]},p)+step(${T[2]},p);}
+const ANIM = `attribute float aPrev,aNext,aBase,aDelay;uniform float uT,uMin,uMinPrev,uF,uFlat;uniform vec3 uTh;
+float lvl(float p){return step(uTh.x,p)+step(uTh.y,p)+step(uTh.z,p);}
 float prob(){float t=clamp((uT-aDelay)/1.1,0.,1.);float e=1.-pow(1.-t,4.);return max(0.,mix(aPrev,aNext,e));}
 float vis(float p){float l=lvl(p);return mix(step(uMinPrev,l),step(uMin,l),uF);}
-float rod(float p){return p*${HK.toFixed(1)}*vis(p)*step(${T[0]},p)*(1.-uFlat);}`;
+float rod(float p){return p*${HK.toFixed(1)}*vis(p)*step(uTh.x,p)*(1.-uFlat);}`;
 
 export class Scene {
   constructor(el, geo, opt = {}) {
@@ -40,7 +43,7 @@ export class Scene {
     const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.11;
     this.cam = new THREE.PerspectiveCamera(28, 1, 1, 400); this.w = new THREE.Group(); this.scene.add(this.w);
     this.ctl = new OrbitControls(this.cam, c); Object.assign(this.ctl, { enableDamping: true, dampingFactor: 0.06, maxPolarAngle: 1.32, minAzimuthAngle: -1.3, maxAzimuthAngle: 1.3, zoomToCursor: true, screenSpacePanning: false, enableZoom: opt.zoom !== false, minDistance: 14, maxDistance: 120 });
-    this.u = { uT: { value: 99 }, uMin: { value: 0 }, uMinPrev: { value: 0 }, uF: { value: 1 }, uFlat: { value: 0 }, uTime: { value: 0 }, uHov: { value: -1 }, uSel: { value: -1 }, uOn: { value: 0 }, uMix: { value: 1 }, uHeat: { value: null }, uPx: { value: 1 }, uK: { value: 0 } };
+    this.u = { uTh: { value: THRESHOLDS }, uT: { value: 99 }, uMin: { value: 0 }, uMinPrev: { value: 0 }, uF: { value: 1 }, uFlat: { value: 0 }, uTime: { value: 0 }, uHov: { value: -1 }, uSel: { value: -1 }, uOn: { value: 0 }, uMix: { value: 1 }, uHeat: { value: null }, uPx: { value: 1 }, uK: { value: 0 } };
     this._heat(); this._land(); this._cells(); this._fires(); this._embers(); this._marks(); this._events();
     const fail = (why) => { if (this.alive !== false) { this.alive = false; opt.onFail?.(why); } }; r.debug.onShaderError = () => fail('шейдер'); c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('видеокарта отключилась'); });
     if (r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float')) { const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.comp = new EffectComposer(r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.5, 0.6, 0.62); this.comp.addPass(this.bloom); this.comp.addPass(new OutputPass()); }
@@ -86,12 +89,12 @@ export class Scene {
     // точка на земле в 3D, плитка в виде сверху
     this.tiles = this._add(this._inst(q, a), new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false,
       vertexShader: ANIM + `attribute vec2 aXZ;attribute float aId;varying vec2 vU;varying float vP,vV,vId;void main(){vP=prob();vV=vis(vP);vId=aId;vU=position.xy*vec2(${(0.5 * KX).toFixed(4)},.5);gl_Position=projectionMatrix*modelViewMatrix*vec4(aXZ.x+vU.x,aBase+.012,aXZ.y-vU.y,1.);}`,
-      fragmentShader: `varying vec2 vU;varying float vP,vV,vId;uniform float uFlat,uHov,uSel;void main(){float l=(step(${T[0]},vP)+step(${T[1]},vP)+step(${T[2]},vP));float r=l<.5?.030:mix(.045,.075,smoothstep(.03,.35,vP));vec2 b=abs(vU)-vec2(${(0.25 * KX - 0.045).toFixed(4)},.205);float box=length(max(b,0.))+min(max(b.x,b.y),0.)-.03;float d=mix(length(vU)-r,box,uFlat);float w=fwidth(d);float a=1.-smoothstep(-w*.5,w*.7,d);
+      fragmentShader: `varying vec2 vU;varying float vP,vV,vId;uniform float uFlat,uHov,uSel;uniform vec3 uTh;void main(){float l=(step(uTh.x,vP)+step(uTh.y,vP)+step(uTh.z,vP));float r=l<.5?.030:mix(.045,.075,smoothstep(.03,.35,vP));vec2 b=abs(vU)-vec2(${(0.25 * KX - 0.045).toFixed(4)},.205);float box=length(max(b,0.))+min(max(b.x,b.y),0.)-.03;float d=mix(length(vU)-r,box,uFlat);float w=fwidth(d);float a=1.-smoothstep(-w*.5,w*.7,d);
         vec3 c=l<.5?vec3(.115,.125,.155):l<1.5?vec3(.40,.17,.035):l<2.5?vec3(1.,.165,.012):vec3(1.,.012,.035);vec3 f=l<.5?vec3(.014,.0155,.020):l<1.5?vec3(.17,.075,.018):c*.86;c=mix(c,f*(l<1.5?1.:1.),uFlat);c=mix(vec3(.05,.055,.07),c,vV);
         float s=step(abs(vId-uHov),.5)+step(abs(vId-uSel),.5);if(s>.5){float ring=1.-smoothstep(0.,w*1.5,abs(box)-.010);c=mix(c,vec3(1.3),ring);a=max(a,ring);}if(a<.01)discard;gl_FragColor=vec4(c,a);}` }), 1);
     this.rods = this._add(this._inst(hex, a), new THREE.ShaderMaterial({ uniforms: this.u,
       vertexShader: ANIM + `attribute vec2 aXZ;attribute float aId;varying float vP,vY,vN,vId,vH;void main(){float p=prob();vP=p;vId=aId;float h=rod(p);vH=h;vY=position.y;float r=mix(.042,.088,smoothstep(.03,.34,p))*step(.001,h);vec3 q=vec3(aXZ.x+position.x*r,aBase+position.y*h,aXZ.y+position.z*r);vec4 v=modelViewMatrix*vec4(q,1.);vN=abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz)));gl_Position=projectionMatrix*v;}`,
-      fragmentShader: `varying float vP,vY,vN,vId,vH;uniform float uTime,uHov,uSel;void main(){float l=step(${T[1]},vP)+step(${T[2]},vP);vec3 c=l<.5?vec3(.62,.27,.05):l<1.5?vec3(1.,.185,.012):vec3(1.,.012,.030);
+      fragmentShader: `varying float vP,vY,vN,vId,vH;uniform float uTime,uHov,uSel;uniform vec3 uTh;void main(){float l=step(uTh.y,vP)+step(uTh.z,vP);vec3 c=l<.5?vec3(.62,.27,.05):l<1.5?vec3(1.,.185,.012):vec3(1.,.012,.030);
         float y=clamp(vY,0.,1.);float g=pow(y,l<.5?3.6:2.0);float run=pow(fract(y*.8-uTime*.22+vId*.371),9.)*step(.5,l);float e=mix(.006,l<.5?.62:l<1.5?1.0:1.5,g)+run*.45;e*=.62+.5*vN;vec3 o=c*e;o+=mix(vec3(1.,.40,.10),vec3(1.,.22,.08),step(1.5,l))*pow(y,18.)*(l<.5?.10:.5);
         if(abs(vId-uHov)<.5||abs(vId-uSel)<.5)o=o*1.2+vec3(.55,.5,.46)*(.25+.75*g);gl_FragColor=vec4(o,1.);}` }), 0);
   }
