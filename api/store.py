@@ -60,10 +60,12 @@ class Store:
         """Score once; later starts read the cache. The key changes when either file changes."""
         stamp = "".join(f"{s.st_size}:{s.st_mtime_ns};" for s in (os.stat(model_path), os.stat(data_path)))
         cache = pathlib.Path(data_path).parent / f"scores_{hashlib.sha256(stamp.encode()).hexdigest()[:16]}.npy"
-        if cache.exists():
+        try:
             scores = np.load(cache)
             if len(scores) == len(df):
                 return scores
+        except (OSError, ValueError, EOFError):  # no cache yet, or a half-written one: score again
+            pass
         log.info("Scoring %s cell-days", len(df))
         scores = self.bundle.predict_proba(df)
         try:

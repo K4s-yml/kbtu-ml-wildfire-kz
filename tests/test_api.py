@@ -80,6 +80,21 @@ class ApiContract(unittest.TestCase):
         self.assertEqual(self.cell(lat=10, lon=10, date="2024-08-15").status_code, 422)
         self.assertEqual(self.client.get("/api/v1/predict/grid?date=2023-01-01", headers=self.h).status_code, 404)
 
+    def test_bad_coordinates(self):
+        self.assertEqual(self.cell(lat=200, lon=70, date="2024-08-15").status_code, 422)
+        nan = self.client.post("/api/v1/predict/cell", content='{"lat": NaN, "lon": 70}',
+                               headers={**self.h, "Content-Type": "application/json"})
+        self.assertEqual(nan.status_code, 422)
+
+    def test_broken_weather_cache(self):
+        cells = self.client.app.state.store.cells
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(live, "CACHE_DIR", pathlib.Path(d)), \
+                mock.patch.object(live.Live, "_fetch", lambda *a: None):
+            broken = pathlib.Path(d) / f"{dt.datetime.now(dt.timezone.utc).date()}.parquet"
+            broken.write_bytes(b"PAR1 half a file")
+            self.assertIsNone(live.Live(cells).get()[1])
+            self.assertFalse(broken.exists())
+
     def test_live(self):
         today = dt.datetime.now(dt.timezone.utc).date()
         days = [(today - dt.timedelta(45 - i)).isoformat() for i in range(46)]

@@ -6,8 +6,9 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import auth
 from .live import Live
@@ -33,6 +34,12 @@ def _auth_error(_: Request, e: auth.AuthError):
     return JSONResponse({"detail": e.text}, status_code=e.code)
 
 
+@app.exception_handler(RequestValidationError)
+def _bad_request(_: Request, e: RequestValidationError):
+    # the default reply echoes the input back, and NaN cannot be written as JSON
+    return JSONResponse({"detail": "Неверный запрос: " + ", ".join(str(x["loc"][-1]) for x in e.errors())}, status_code=422)
+
+
 def user(authorization: str = Header("")) -> dict:
     return auth.check(authorization.removeprefix("Bearer ").strip())
 
@@ -55,8 +62,8 @@ class LoginRequest(BaseModel):
 
 
 class CellRequest(BaseModel):
-    lat: float
-    lon: float
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
     date: dt.date | None = None  # None = live forecast
 
 
