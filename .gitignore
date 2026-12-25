@@ -4,8 +4,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
-data/
+data/*
 !data/.gitkeep
+!data/kazakhstan.geojson
 *.parquet
 *.csv
 *.nc
@@ -16,6 +17,7 @@ models/*.json
 !models/risk_thresholds.json
 models/*.pkl
 models/*.joblib
+!models/wildfire_bundle.joblib
 !models/.gitkeep
 .DS_Store
 .vscode/

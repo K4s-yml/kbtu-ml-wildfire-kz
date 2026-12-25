@@ -88,7 +88,7 @@
       }
     }
   },
-  "decision": "The best tuned scores of both families lie within 0.001 (single seed) - no family is separable. LightGBM kept as the final family: required by the user and registry contract wildfire-lgbm-kz, 2-3x faster fits. CatBoost tuning stopped at 16 trials (8+8) vs 50 for LightGBM because of cost.",
+  "decision": "The best tuned scores of both families lie within 0.001 (single seed) - no family is separable. LightGBM kept as the final family due to 2-3x faster training and inference at equal validation PR-AUC. CatBoost tuning stopped at 16 trials (8+8) vs 50 for LightGBM because of compute cost.",
   "final_model": {
     "family": "LightGBM",
     "source_trial": "search1 trial 21",

@@ -1,21 +1,21 @@
 # Core data & geospatial
-numpy
-pandas
-pyarrow
-scipy
-shapely
-PyYAML
-requests
-earthengine-api
+numpy==2.5.5
+pandas==3.1.1
+pyarrow==26.0.1
+scipy==1.18.1
+shapely==2.2.0
+PyYAML==6.0.3
+requests==2.34.2
+earthengine-api==1.7.53
 
 # ML & explainability
-scikit-learn
-lightgbm
+scikit-learn==1.9.1
+lightgbm==4.7.0
 catboost
-xgboost
+xgboost==3.4.1
 optuna
 shap
-joblib
+joblib==1.6.0
 
 # Experiment tracking & visualization
 mlflow
