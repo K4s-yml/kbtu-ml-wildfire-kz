@@ -40,7 +40,8 @@ class Store:
             if not pathlib.Path(path).exists():
                 raise SystemExit(f"Нет файла {path}. Возьмите его у того, кто обучал модель (см. api/README.md).")
         self.bundle = joblib.load(model_path)
-        self._check_hash(data_path)
+        if not getattr(self.bundle, "synthetic", False):  # демо-данные и не должны совпадать с обучающими
+            self._check_hash(data_path)
 
         columns = list(dict.fromkeys(["cell_id", "date", "lat", "lon", "fire_next_3d", *self.bundle.features]))
         df = pd.read_parquet(data_path, columns=columns,
