@@ -24,6 +24,10 @@ class ApiDown(Exception):
     """Бэкенд не отвечает или вернул 5xx."""
 
 
+class NoData(ApiDown):
+    """404 от прогноза: на эту дату в датасете ничего нет."""
+
+
 def _detail(r) -> str | None:
     try:
         d = r.json().get("detail")
@@ -44,6 +48,8 @@ def _call(method, path, token=None, timeout=TIMEOUT, **kw):
         raise Denied(_detail(r) or "Войди в систему")
     if r.status_code == 503 and path.startswith("/predict/"):
         raise NotReady(_detail(r) or "Прогноз ещё готовится")
+    if r.status_code == 404 and path.startswith("/predict/"):
+        raise NoData(_detail(r) or "Нет данных на эту дату")
     if r.status_code == 422:
         raise OutOfBounds(r.text)
     if not r.ok:
