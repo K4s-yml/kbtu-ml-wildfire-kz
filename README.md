@@ -8,6 +8,8 @@ All pipeline split boundaries and static-source thresholds are defined in `confi
 
 On Windows run `start.bat` (needs `models/wildfire_bundle.joblib` and `data/dataset.parquet`), or `demo.bat` to see the interface on synthetic data without them. Docker and manual start: [api/README.md](api/README.md) (in Russian).
 
+The first start asks you to set a password for the `admin` user. To reset a forgotten one, run `.venv\Scripts\python.exe -m api.auth add admin` in the project folder.
+
 ## Data Pipeline & Reproducibility
 
 1. Clone and install dependencies:
