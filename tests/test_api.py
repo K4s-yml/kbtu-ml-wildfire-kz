@@ -13,6 +13,7 @@ import joblib
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
+import requests
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -100,6 +101,19 @@ class ApiContract(unittest.TestCase):
             broken.write_bytes(b"PAR1 half a file")
             self.assertIsNone(live.Live(cells).get()[1])
             self.assertFalse(broken.exists())
+
+    def test_live_without_internet_says_so_briefly(self):
+        def offline(*a):
+            raise requests.ConnectionError("HTTPSConnectionPool: url /v1/forecast?latitude=" + "50.25," * 100)
+
+        cells = self.client.app.state.store.cells
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(live, "CACHE_DIR", pathlib.Path(d)), \
+                mock.patch.object(live, "_get", offline):
+            feed = live.Live(cells)
+            feed._fetch(dt.datetime.now(dt.timezone.utc).date(), pathlib.Path(d) / "x.parquet")
+            message = feed.get()[2]
+        self.assertIn("проверьте интернет", message)
+        self.assertLess(len(message), 200)
 
     def test_live(self):
         today = dt.datetime.now(dt.timezone.utc).date()

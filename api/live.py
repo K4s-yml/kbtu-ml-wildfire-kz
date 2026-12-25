@@ -51,6 +51,15 @@ def features(daily: dict, today: dt.date) -> dict:
     return {k: float(v) for k, v in out.items()}
 
 
+def _short(e: Exception) -> str:
+    """Текст для экрана: requests кладёт в исключение весь URL с сотней координат."""
+    if isinstance(e, (requests.ConnectionError, requests.Timeout)):
+        return "нет связи с api.open-meteo.com, проверьте интернет"
+    if isinstance(e, requests.HTTPError) and e.response is not None:
+        return f"Open-Meteo ответил ошибкой {e.response.status_code}"
+    return str(e)[:200]
+
+
 def _get(session, params):
     for _ in range(6):
         r = session.get(URL, params=params, timeout=90)
@@ -116,6 +125,6 @@ class Live:
                 self.date, self.frame = today, frame
         except Exception as e:
             log.exception("Live weather failed")
-            self.error = str(e)
+            self.error = _short(e)
         finally:
             self._running = False
