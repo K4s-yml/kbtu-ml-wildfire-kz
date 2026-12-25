@@ -51,7 +51,8 @@ def _users() -> dict:
 
 
 def _hash(password: str, salt: str, n: int) -> str:
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), n).hex()
+    # surrogatepass: JSON может принести одиночный суррогат, это неверный пароль, а не падение
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8", "surrogatepass"), bytes.fromhex(salt), n).hex()
 
 
 def _public(login: str, u: dict) -> dict:
@@ -94,7 +95,7 @@ def login(name: str, password: str) -> dict:
 def check(token: str) -> dict:
     """Пользователь по токену или AuthError 401."""
     body, _, sig = token.partition(".")
-    if not sig or not hmac.compare_digest(sig, _sign(body)):
+    if not sig or not hmac.compare_digest(sig.encode(), _sign(body).encode()):  # str с не-ASCII сравнивать нельзя
         raise AuthError(401, "Войди в систему")
     data = json.loads(base64.urlsafe_b64decode(body))
     u = _users().get(data["sub"])

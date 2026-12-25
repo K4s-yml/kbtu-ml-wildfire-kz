@@ -80,6 +80,12 @@ class ApiContract(unittest.TestCase):
         self.assertEqual(self.cell(lat=10, lon=10, date="2024-08-15").status_code, 422)
         self.assertEqual(self.client.get("/api/v1/predict/grid?date=2023-01-01", headers=self.h).status_code, 404)
 
+    def test_junk_credentials_are_refused_not_crashed(self):
+        token = self.client.get("/api/v1/auth/me", headers={"Authorization": b"Bearer a.\xe9"})
+        password = self.client.post("/api/v1/auth/login", content='{"login": "tester", "password": "\\ud800"}',
+                                    headers={"Content-Type": "application/json"})
+        self.assertEqual((token.status_code, password.status_code), (401, 401))
+
     def test_bad_coordinates(self):
         self.assertEqual(self.cell(lat=200, lon=70, date="2024-08-15").status_code, 422)
         nan = self.client.post("/api/v1/predict/cell", content='{"lat": NaN, "lon": 70}',
