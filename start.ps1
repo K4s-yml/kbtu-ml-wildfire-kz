@@ -36,5 +36,6 @@ try {
     }
     $env:API_URL = "http://127.0.0.1:8000"
     Set-Location frontend
+    Write-Host "Откройте в браузере http://127.0.0.1:8501 (F11 - на весь экран). Не закрывайте это окно." -ForegroundColor Green
     & "..\$py" -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --browser.gatherUsageStats false
 } finally { Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue }
