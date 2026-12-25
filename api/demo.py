@@ -45,7 +45,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT / "dataset.parquet", index=False)
     booster = lgb.train({"objective": "binary", "verbose": -1, "seed": 1}, lgb.Dataset(df[FEATURES], df.fire_next_3d), 30)
-    joblib.dump(WildfireModel(model=booster, thresholds=load_thresholds()), OUT / "wildfire_bundle.joblib")
+    bundle = WildfireModel(model=booster, thresholds=load_thresholds())
+    bundle.synthetic = True  # по этой метке интерфейс показывает плашку «ДЕМО», как бы его ни запустили
+    joblib.dump(bundle, OUT / "wildfire_bundle.joblib")
 
 
 if __name__ == "__main__":

@@ -21,7 +21,15 @@ st.html("""<style>
 [data-testid=stMain] iframe{position:fixed;inset:0;width:100vw!important;height:100vh!important;border:0;color-scheme:dark}
 </style>""")
 
-if os.getenv("DEMO"):  # synthetic model and data: must be visible on every screen and screenshot
+def demo() -> bool:
+    """Синтетические данные: по переменной запуска или по ответу API, если он поднят отдельно."""
+    try:
+        return bool(os.getenv("DEMO")) or bool(api.health().get("demo"))
+    except api.ApiDown:
+        return False
+
+
+if demo():  # synthetic model and data: must be visible on every screen and screenshot
     st.html("""<style>@media(max-width:620px){#demo{top:auto!important;bottom:2px}}</style><div id="demo" style="position:fixed;top:2px;left:50%;transform:translateX(-50%);z-index:1000001;pointer-events:none;width:max-content;max-width:94vw;
     background:#b00020;color:#fff;padding:2px 12px;border-radius:6px;font:600 12px/1.3 sans-serif;text-align:center">
     ДЕМО · синтетические данные и модель · это не прогноз</div>""")
@@ -35,7 +43,7 @@ def load(q: dict, token: str) -> dict:
         live, waiting, q = False, ("Прогноз ещё не готов", str(e)), START
         grid = api.grid(q["date"], token)
     except api.NoData as e:  # остаёмся на последней показанной дате и говорим почему
-        waiting, q = ("Нет данных на эту дату", "В демо есть только август 2024." if os.getenv("DEMO") else str(e)), {**START, "date": st.session_state.get("shown", START["date"]), "point": q.get("point")}
+        waiting, q = ("Нет данных на эту дату", "В демо есть только август 2024." if demo() else str(e)), {**START, "date": st.session_state.get("shown", START["date"]), "point": q.get("point")}
         grid = api.grid(q["date"], token)
     cells, date = grid["cells"], grid["date"]
     if not live:

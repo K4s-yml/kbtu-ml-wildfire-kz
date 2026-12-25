@@ -59,6 +59,12 @@ class ApiContract(unittest.TestCase):
     def cell(self, **body):
         return self.client.post("/api/v1/predict/cell", headers=self.h, json=body)
 
+    def test_health_says_when_the_model_is_synthetic(self):
+        bundle = self.client.app.state.store.bundle
+        self.assertFalse(self.client.get("/api/v1/health").json()["demo"])
+        with mock.patch.object(bundle, "synthetic", True, create=True):
+            self.assertTrue(self.client.get("/api/v1/health").json()["demo"])
+
     def test_needs_token(self):
         self.assertEqual(self.client.get("/api/v1/predict/grid?date=2024-08-15").status_code, 401)
 
