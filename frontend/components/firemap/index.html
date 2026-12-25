@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="ui.css"></head>
+<body style="margin:0;background:#060709"><div class="boot" id="boot"><b>ӨРТ <span>72</span></b><i></i><p>Загружаю карту</p></div><div id="app"></div>
+<script type="module">
+// Мост со Streamlit: принимает данные из app.py, отдаёт запрос пользователя.
+// Пароль здесь не хранится. Токен лежит в браузере: до закрытия вкладки или до выхода, если отмечено «Не выходить».
+const boot = document.getElementById('boot'), done = () => { boot.classList.add('done'); setTimeout(() => boot.remove(), 700); };
+const send = (type, d = {}) => parent.postMessage({ isStreamlitMessage: true, type, ...d }, '*'), emit = (v) => send('streamlit:setComponentValue', { dataType: 'json', value: { ...v, ts: Date.now() } });
+const KEY = 'ort72-token', safe = (f) => { try { return f(); } catch { return null; } }, saved = () => safe(() => localStorage.getItem(KEY) || sessionStorage.getItem(KEY)), forget = () => safe(() => { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); });
+let ui, last = null, keep = false, trying = false, wiped = false;
+const source = {
+  ask: (q) => emit({ type: 'query', ...q }),
+  session() { const t = saved(); trying = !!t; if (t) emit({ type: 'token', token: t }); },
+  login({ login, password, remember }) { keep = remember; emit({ type: 'login', login, password }); },
+  logout() { forget(); emit({ type: 'logout' }); },
+};
+function render(d) {
+  if (d.rev === last) return; last = d.rev;
+  if (d.auth) { if (trying && d.auth === true) return; if (wiped && d.auth === true) { wiped = false; return; } if (trying) forget(); trying = false; ui.update(d);
+    if (typeof d.auth === 'string') { wiped = true; emit({ type: 'idle' }); } return; } // и неверный пароль тоже не оставляем в состоянии
+  trying = false; const fresh = d.token; if (fresh) safe(() => (keep ? localStorage : sessionStorage).setItem(KEY, fresh)); delete d.token; ui.update(d); if (d.down) done();
+  if (fresh) emit({ type: 'query', mode: d.mode, date: d.date, point: null }); // вытесняем пароль из состояния Streamlit
+}
+try {
+  const [{ start }, shape] = await Promise.all([import('./app.js'), fetch('geo.json').then((r) => r.json())]);
+  send('streamlit:componentReady', { apiVersion: 1 }); // до start: иначе Streamlit пропустит вход по сохранённому токену
+  ui = window.ui = start(document.getElementById('app'), shape, source, { auth: true, onReady: done });
+  addEventListener('message', (e) => { if (e.data?.type === 'streamlit:render') render(e.data.args.data); });
+} catch (e) { console.error(e); boot.classList.add('bad'); boot.querySelector('p').textContent = 'Не получилось загрузить карту: ' + e.message; send('streamlit:componentReady', { apiVersion: 1 }); }
+send('streamlit:setFrameHeight', { height: 760 });
+</script></body></html>

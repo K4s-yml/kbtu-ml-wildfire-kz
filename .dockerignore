@@ -1,0 +1,10 @@
+**/__pycache__
+.git
+.venv
+venv
+data
+models
+mlruns
+artifacts
+api/users.json
+api/.secret

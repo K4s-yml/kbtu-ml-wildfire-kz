@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+numpy
+pandas
+pyarrow
+lightgbm
+scikit-learn
+joblib
+PyYAML
+httpx
+requests>=2.31  # api/live.py
