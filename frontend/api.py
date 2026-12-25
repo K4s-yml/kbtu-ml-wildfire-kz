@@ -5,7 +5,7 @@ import requests
 import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
-TIMEOUT = 8
+TIMEOUT = 30  # вход считает PBKDF2; на занятом ноутбуке 8 секунд не хватало
 
 
 class OutOfBounds(Exception):
@@ -32,14 +32,14 @@ def _detail(r) -> str | None:
         return None
 
 
-def _call(method, path, token=None, **kw):
+def _call(method, path, token=None, timeout=TIMEOUT, **kw):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
-        r = requests.request(method, f"{API_URL}/api/v1{path}", timeout=TIMEOUT, headers=headers, **kw)
+        r = requests.request(method, f"{API_URL}/api/v1{path}", timeout=timeout, headers=headers, **kw)
     except requests.ConnectionError as e:
         raise ApiDown("нет соединения") from e
     except requests.Timeout as e:
-        raise ApiDown(f"нет ответа {TIMEOUT} секунд") from e
+        raise ApiDown(f"нет ответа {timeout} секунд") from e
     if r.status_code == 401 or (path.startswith("/auth/") and r.status_code in (429, 503)):
         raise Denied(_detail(r) or "Войди в систему")
     if r.status_code == 503 and path.startswith("/predict/"):
@@ -53,7 +53,7 @@ def _call(method, path, token=None, **kw):
 
 def login(name: str, password: str):
     """Не кэшируется и не пишется в лог: через эту функцию проходит пароль."""
-    return _call("POST", "/auth/login", json={"login": name, "password": password})
+    return _call("POST", "/auth/login", timeout=60, json={"login": name, "password": password})
 
 
 @st.cache_data(ttl=60, show_spinner=False)

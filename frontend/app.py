@@ -3,6 +3,7 @@
 Скрипт ничего не рисует сам: читает запрос пользователя, берёт данные в API и отдаёт их компоненту.
 Запуск из папки frontend: streamlit run app.py
 """
+import os
 import time
 from pathlib import Path
 
@@ -19,6 +20,11 @@ st.html("""<style>
 [data-testid=stMainBlockContainer]{padding:0;max-width:none}
 [data-testid=stMain] iframe{position:fixed;inset:0;width:100vw!important;height:100vh!important;border:0;color-scheme:dark}
 </style>""")
+
+if os.getenv("DEMO"):  # synthetic model and data: must be visible on every screen and screenshot
+    st.html("""<div style="position:fixed;top:2px;left:50%;transform:translateX(-50%);z-index:1000001;pointer-events:none;width:max-content;max-width:94vw;
+    background:#b00020;color:#fff;padding:2px 12px;border-radius:6px;font:600 12px/1.3 sans-serif;text-align:center">
+    ДЕМО · синтетические данные и модель · это не прогноз</div>""")
 
 
 def load(q: dict, token: str) -> dict:

@@ -1,9 +1,13 @@
 ﻿# Demo launcher: venv, dependencies, first user, API, interface.
+# -Demo: synthetic model and data (the screen says so), for showing the interface without the team files.
+param([switch]$Demo)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
+if ($Demo) { $env:MODEL_PATH = "data\demo\wildfire_bundle.joblib"; $env:DATA_PATH = "data\demo\dataset.parquet"; $env:LIVE_CACHE = "data\demo\live"; $env:DEMO = "1" }
+else { $env:DEMO = "" }
 $model = if ($env:MODEL_PATH) { $env:MODEL_PATH } else { "models\wildfire_bundle.joblib" }
 $data = if ($env:DATA_PATH) { $env:DATA_PATH } else { "data\dataset.parquet" }
-foreach ($f in $model, $data) { if (-not (Test-Path $f)) { Write-Host "Нет файла $f (см. api\README.md)" -ForegroundColor Red; exit 1 } }
+if (-not $Demo) { foreach ($f in $model, $data) { if (-not (Test-Path $f)) { Write-Host "Нет файла $f (см. api\README.md). Интерфейс без них: demo.bat" -ForegroundColor Red; exit 1 } } }
 
 $py = ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { py -3.12 -m venv .venv; if (-not (Test-Path $py)) { python -m venv .venv } }
@@ -14,6 +18,7 @@ if (-not (Test-Path ".venv\ready")) {
     if ($LASTEXITCODE -ne 0) { exit 1 }
     New-Item -ItemType File ".venv\ready" | Out-Null
 }
+if ($Demo -and -not (Test-Path $data)) { & $py -m api.demo; if ($LASTEXITCODE -ne 0) { exit 1 } }
 $users = if ($env:USERS_FILE) { $env:USERS_FILE } else { "api\users.json" }
 if (-not (Test-Path $users)) { Write-Host "Придумайте пароль (от 8 символов) для пользователя admin"; & $py -m api.auth add admin --name "Администратор" --role "Администратор" }
 
