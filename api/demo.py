@@ -15,7 +15,7 @@ import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from wildfire.model_utils import FEATURES, WildfireModel, load_thresholds  # noqa: E402
+from wildfire.model_utils import FEATURES, STATIC_FEATURES, WildfireModel, load_thresholds  # noqa: E402
 
 OUT = ROOT / "data" / "demo"
 
@@ -41,6 +41,11 @@ def main():
     # smooth spatial pattern, so the map shows areas instead of noise
     wave = (np.sin(df.lat * 0.9) + np.sin(df.lon * 0.35) + 2) / 4
     df["lc_crop"] = (0.8 * wave + 0.2 * df.lc_crop).astype("float32")
+    for f in STATIC_FEATURES:  # местность у ячейки одна на все дни
+        df[f] = np.tile(df[f].values[:n], m)
+    rest = [f for f in STATIC_FEATURES if f.startswith("lc_") and f != "lc_crop"]  # доли покрова в сумме 100 %
+    share = df[rest].values / df[rest].values.sum(axis=1, keepdims=True)
+    df[rest] = (share * (1 - df.lc_crop.values[:, None])).astype("float32")
     df["fire_next_3d"] = (rng.random(n * m) < df.lc_crop ** 6 * 0.6).astype("int8")
     OUT.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT / "dataset.parquet", index=False)
