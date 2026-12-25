@@ -1,4 +1,4 @@
-.PHONY: gee-export static-features dataset validate baselines test clean fwi train-compare train-tune train-fit train-calibrate train-spatial train-test train-explain train-register
+.PHONY: gee-export static-features dataset validate baselines test clean fwi train-compare train-tune train-fit train-calibrate train-spatial train-test train-explain train-register mlflow-ui lint smoke quality-gate promote ci docker-up docker-down
 
 gee-export:
 	@test -n "$(GEE_PROJECT)" || (echo "Usage: make gee-export GEE_PROJECT=your-gcp-project-id" && exit 1)
@@ -50,3 +50,25 @@ train-register:
 # MLflow Tracking Server (UI + Model Registry) on the local ./mlruns store -> http://localhost:5000
 mlflow-ui:
 	MLFLOW_ALLOW_FILE_STORE=true mlflow server --backend-store-uri file:./mlruns --default-artifact-root ./mlruns --host 0.0.0.0 --port 5000
+
+# --- MLOps quality checks & container stack ---
+lint:
+	ruff check .
+
+smoke:
+	python scripts/smoke_test.py
+	python scripts/smoke_test_gee.py
+
+quality-gate:
+	python scripts/quality_gate.py
+
+promote:
+	python scripts/quality_gate.py --promote
+
+ci: lint test smoke quality-gate
+
+docker-up:
+	docker compose up --build -d
+
+docker-down:
+	docker compose down
